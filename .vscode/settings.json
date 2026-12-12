@@ -1,0 +1,9 @@
+{
+  "clangd.enable": true,
+  "clangd.path": "C:/Users/30704/.cursor/clangd_23.1.0/bin/clangd.exe",
+  "clangd.arguments": [
+    "--background-index",
+    "--header-insertion=never"
+  ],
+  "C_Cpp.intelliSenseEngine": "disabled"
+}
