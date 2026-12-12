@@ -3,6 +3,9 @@
 #include "hcds/network_topology.h"
 #include "hcds/task.h"
 
+#include <cstddef>
+#include <vector>
+
 namespace hcds {
 
 using ProcessorId = std::size_t;

@@ -1,0 +1,37 @@
+name: CMake Release
+
+on:
+  pull_request:
+  push:
+    branches:
+      - cursor/initial-hcds-repo
+      - main
+      - 'codex/**'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.toolchain }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            toolchain: Ubuntu GCC
+            options: -DCMAKE_CXX_COMPILER=g++ -DCMAKE_BUILD_TYPE=Release
+          - os: windows-2022
+            toolchain: Windows MSVC
+            options: -G "Visual Studio 17 2022" -A x64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Configure
+        run: cmake -S . -B build ${{ matrix.options }}
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure --no-tests=error

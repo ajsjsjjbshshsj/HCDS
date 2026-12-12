@@ -42,4 +42,30 @@
 
 **复试练习**　令两式相等，得到约 9090.91 bytes。小于这个值时，低时延路径更快。大于这个值时，带宽优势抵消了额外时延。试着解释为什么只按跳数无法决定选哪条路径。
 
-在项目根目录运行 `.\build\hcds_network_tests.exe` 对照两行输出。测试直接构造相同的网络，修改 CSV 不会改变程序结果。两次查询互相独立，未模拟排队。
+测试直接构造相同的网络，修改 CSV 不会改变程序结果。两次查询互相独立，未模拟排队。
+
+## 在 Windows 上验证
+
+在 VS 2022 的 x64 Native Tools 命令提示符中进入仓库根目录。以下两种方式任选其一，分别使用独立构建目录。CTest 执行全部测试，最后一条命令单独显示网络测试的两行输出。
+
+### Ninja 等单配置生成器
+
+配置时选定 Release。可执行文件直接位于构建目录。
+
+```bat
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TRY_COMPILE_CONFIGURATION=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+.\build\hcds_network_tests.exe
+```
+
+### Visual Studio 2022 多配置生成器
+
+构建和测试时分别指定 Release。可执行文件位于 Release 子目录。
+
+```bat
+cmake -S . -B build-vs -G "Visual Studio 17 2022" -A x64
+cmake --build build-vs --config Release
+ctest --test-dir build-vs -C Release --output-on-failure
+.\build-vs\Release\hcds_network_tests.exe
+```

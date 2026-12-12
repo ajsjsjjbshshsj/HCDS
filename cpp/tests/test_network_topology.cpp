@@ -57,6 +57,19 @@ void message_size() {
     }
 }
 
+void parallel_hops() {
+    NetworkTopology net;
+    net.add_node("source");
+    net.add_node("relay");
+    net.add_node("destination");
+    net.add_link(0, 1, 1, 0);
+    net.add_link(0, 1, 4, 0);
+    net.add_link(1, 2, 1, 1);
+    net.add_link(1, 2, 1, 0);
+    // 到达终点前会弹出中继节点的过期记录。两跳都应保留更快的链路 ID。
+    verify(net, 4, {0, 1, 2}, {1, 3}, 5);
+}
+
 void equal_cost() {
     NetworkTopology net;
     for (const auto name : {"a", "b", "c", "d"}) {
@@ -105,6 +118,7 @@ void invalid_inputs() {
 int main() try {
     directed_links();
     message_size();
+    parallel_hops();
     equal_cost();
     invalid_inputs();
 } catch (const std::exception& error) {
