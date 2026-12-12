@@ -1,0 +1,3 @@
+processor_id,compute_speed_mi_per_s,memory_capacity_mb,network_node_id
+0,10000,65536,0
+1,7000,32768,3

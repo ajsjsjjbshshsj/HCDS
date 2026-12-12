@@ -2,7 +2,7 @@
 
 **研究问题**　在计算能力与链路带宽不同的集群中，考虑网络拓扑和链路等待时间，能否缩短整个工作流的完成时间？
 
-**Step 1 已实现**　用 C++17 构造任务依赖图、检查输入、检测环并生成拓扑序。当前程序只回答“哪些任务必须在另一些任务之前”。处理器放置、通信时间、调度算法与实验均在规划中。项目面向复试和可复现的模拟研究，不提供真实集群测量。
+**Step 1** 已实现任务 DAG、输入检查、环检测和拓扑排序。**Step 2** 已实现处理器内存检查、理论执行时间和有向网络的静态最短时间路由。Step 3 离散事件模拟器、链路预约以及 FCFS、HEFT、CPOP、TCA-HEFT 均未实现。当前时间均为模型估计，不提供真实集群测量。
 
 ## 先跑一次
 
@@ -30,13 +30,15 @@ ctest --test-dir build -C Release --output-on-failure
 
 Linux/macOS 下运行 `./build/hcds`。使用 Visual Studio 多配置生成器时，配置改用 `cmake -S . -B build-vs`，构建与测试也用 `build-vs`，运行 `.\build-vs\Release\hcds.exe`。不同生成器使用不同构建目录。CMake 3.16–3.19 可在构建目录内执行 `ctest -C Release --output-on-failure`。
 
-预期 CTest 的 `dag` 单元测试和 `diamond_demo` 运行检查均通过。示例输出如下。
+预期 CTest 的 `dag`、`diamond_demo`、`processor`、`network_topology` 四项均通过。原有 hcds 示例输出如下。
 
 ```text
 Topological order: 0 1 2 3
 ```
 
 试着交换 1 和 2。为什么顺序依然合法？先看[菱形图手算](examples/README.md)，再对照 [Kahn 算法](cpp/src/dag.cpp)。
+
+在本机 PowerShell 运行 `.\build\hcds_processor_tests.exe` 和 `.\build\hcds_network_tests.exe` 可查看计算时间和两种消息的路径。预期 12000 MI 在 10000 MI/s 的处理器上耗时 1.2 s。网络测试以代码构造[合成拓扑](examples/basic_cluster/)，1024 bytes 经节点 1，104857600 bytes 经节点 2。五份 CSV 供手算与后续导入参考，当前不自动读取。详见[输入格式](docs/data_schema.md)。
 
 ## 目录与阅读顺序
 
@@ -46,6 +48,9 @@ Topological order: 0 1 2 3
 | [cpp/include/hcds](cpp/include/hcds) | 理解 Task、Edge 和 Dag 的接口 |
 | [cpp/src/dag.cpp](cpp/src/dag.cpp) | 跟踪入度和队列的变化，解释环检测 |
 | [cpp/tests/test_dag.cpp](cpp/tests/test_dag.cpp) | 学会验证所有合法拓扑序都满足的性质 |
+| [处理器集合](cpp/src/processor_set.cpp) | 先查内存，再计算执行时间，最后校验网络端点引用 |
+| [网络拓扑](cpp/src/network_topology.cpp) | 用链路 ID 存邻接表，按消息大小求最短时间路径 |
+| [路由测试](cpp/tests/test_network_topology.cpp) | 对照手算结果，检查方向、平行链路和并列路径 |
 | [examples](examples/README.md) | 手算、边界情形与练习 |
 | [docs](docs/408_mapping.md) | 408 复盘、[研究问题](docs/research_problem.md)、[系统模型](docs/system_model.md)、[算法计划](docs/algorithm_plan.md)、[实验计划](docs/experiment_plan.md) |
 

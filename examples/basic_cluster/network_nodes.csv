@@ -1,0 +1,5 @@
+node_id,label
+0,host_a
+1,switch_low_latency
+2,switch_high_bandwidth
+3,host_b
