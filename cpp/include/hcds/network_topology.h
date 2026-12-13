@@ -21,6 +21,8 @@ struct NetworkLink {
     NetworkNodeId to;
     double bandwidth_bytes_per_s;
     double latency_s;
+
+    double service_time_s(double data_size_bytes) const;
 };
 
 struct Route {

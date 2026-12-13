@@ -11,7 +11,16 @@ elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
 
-add_library(hcds_core cpp/src/dag.cpp cpp/src/processor_set.cpp cpp/src/network_topology.cpp)
+add_library(hcds_core
+    cpp/src/dag.cpp
+    cpp/src/processor_set.cpp
+    cpp/src/network_topology.cpp
+    cpp/src/event_queue.cpp
+    cpp/src/link_reservation_table.cpp
+    cpp/src/simulation_runtime.cpp
+    cpp/src/communication_engine.cpp
+    cpp/src/simulator.cpp
+)
 target_include_directories(hcds_core PUBLIC cpp/include)
 
 add_executable(hcds cpp/src/main.cpp)
@@ -30,3 +39,15 @@ add_test(NAME processor COMMAND hcds_processor_tests)
 add_executable(hcds_network_tests cpp/tests/test_network_topology.cpp)
 target_link_libraries(hcds_network_tests PRIVATE hcds_core)
 add_test(NAME network_topology COMMAND hcds_network_tests)
+
+add_executable(simulation_demo examples/simulation_demo.cpp)
+target_link_libraries(simulation_demo PRIVATE hcds_core)
+add_test(NAME simulation_demo COMMAND simulation_demo)
+
+foreach(suite IN ITEMS event_queue link_reservation simulation_runtime simulator)
+    add_executable(hcds_${suite}_tests cpp/tests/test_${suite}.cpp)
+    target_link_libraries(hcds_${suite}_tests PRIVATE hcds_core)
+    add_test(NAME ${suite} COMMAND hcds_${suite}_tests)
+endforeach()
+target_include_directories(hcds_simulation_runtime_tests PRIVATE cpp/src)
+set_tests_properties(simulator PROPERTIES TIMEOUT 30)
