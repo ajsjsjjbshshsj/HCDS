@@ -10,6 +10,17 @@
 
 namespace hcds {
 
+double NetworkLink::service_time_s(double bytes) const {
+    if (!std::isfinite(bytes) || bytes < 0) {
+        throw std::invalid_argument("data_size_bytes must be finite and nonnegative");
+    }
+    const double cost = latency_s + bytes / bandwidth_bytes_per_s;
+    if (!std::isfinite(cost)) {
+        throw std::overflow_error("link service time overflow");
+    }
+    return cost;
+}
+
 NetworkNodeId NetworkTopology::add_node(const std::string& label) {
     if (label.empty()) {
         throw std::invalid_argument("network label cannot be empty");
@@ -90,10 +101,7 @@ std::optional<Route> NetworkTopology::find_route(NetworkNodeId source, NetworkNo
 
         for (const auto id : outgoing_[node]) {
             const auto& link = links_[id];
-            const double cost = link.latency_s + bytes / link.bandwidth_bytes_per_s;
-            if (!std::isfinite(cost)) {
-                throw std::overflow_error("link service time overflow");
-            }
+            const double cost = link.service_time_s(bytes);
             const double candidate = elapsed + cost;
             if (!std::isfinite(candidate)) {
                 throw std::overflow_error("route time overflow");

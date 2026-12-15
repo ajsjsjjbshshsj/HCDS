@@ -161,6 +161,14 @@ store-and-forward、链路独占、不可抢占传输模型**，用于研究调�
 -   同一输入和随机种子必须产生可复现结果。
 -   对同一时刻的事件必须定义稳定的 tie-break 规则。
 
+Step 3 已实现固定 `SimulationPlan` 的单线程模拟。所有任务在 0 s 释放。
+完成事件按（时间，入队序号）取出。同刻整批完成和释放后，按
+（源任务，目标任务，出边下标，跳下标，链路）处理请求，只预约当前跳。
+保留左闭右开区间，允许插空。最后更新就绪状态并按（就绪时间，任务 ID）
+在指定处理器上启动，重复到同刻无事件。计算完成与数据到达分别记账。
+修改时须保留[系统模型](docs/system_model.md)中的确定性、逐跳申请与重放测试。
+本阶段不引入任务放置策略、动态重路由、CSV 加载或真实线程。
+
 ## 4. 实验设计要求
 
 ### 工作负载类别
@@ -292,9 +300,9 @@ C++ 使用 CTest；Python 使用 pytest（若当前阶段已有 Python 模块）
 建议构建命令：
 
 ``` bash
-cmake -S cpp -B build
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
-ctest --test-dir build --output-on-failure
+ctest --test-dir build -C Release --output-on-failure
 ```
 
 随机实验必须显式设置 seed。实验结果应保存原始 CSV/JSON，不得只保存图。
