@@ -2,6 +2,7 @@
 #include "test_support.h"
 
 #include <initializer_list>
+#include <limits>
 #include <vector>
 
 using namespace hcds;
@@ -215,6 +216,83 @@ void zero_duration() {
           z.tasks.at(1).state == TaskState::Completed, "instantaneous multi-hop");
 }
 
+// 逐字段核对可观察结果，包含同刻完成的任务和零时长跳。
+SimulationResult replay_checked(const Scenario& s, const SimulationPlan& plan) {
+    const auto first = s.run(plan);
+    for (int i = 0; i < 10; ++i) {
+        compare_runs(first, s.run(plan));
+    }
+    return first;
+}
+
+void instant_transfer_competition() {
+    // A: Y(3) 直接交付，X(2) 要等下一轮的 HopComplete。二者时间戳相同。
+    Scenario s({1, 1, 1, 2}, 3);
+    s.dag.add_dependency(0, 2, std::numeric_limits<double>::min());
+    s.dag.add_dependency(1, 3, 0);
+    s.net.add_link(0, 2, std::numeric_limits<double>::max(), 0);
+    const auto r = replay_checked(s, {{0, 1, 2, 2}});
+    const auto& hop = r.transfers.at(0).hops.at(0);
+    check(r.tasks[0].finish_time_s == 1 && r.tasks[1].finish_time_s == 1 &&
+          hop.start_time_s == 1 && hop.finish_time_s == 1, "A: producer and hop times");
+    const auto& x = r.tasks[2];
+    const auto& y = r.tasks[3];
+    check(x.ready_time_s == 1 && y.ready_time_s == 1 && y.start_time_s == 1 &&
+          y.finish_time_s == 3 && x.start_time_s == 3 && x.finish_time_s == 4,
+          "A: later round must not displace running task");
+}
+
+void instant_multihop_at_nonzero_time() {
+    // B: 从非零时刻开始，避免把默认的零时间误当成已交付。
+    Scenario s({2, 1}, 4);
+    s.dag.add_dependency(0, 1, std::numeric_limits<double>::min());
+    for (NetworkNodeId i = 0; i < 3; ++i) {
+        s.net.add_link(i, i + 1, std::numeric_limits<double>::max(), 0);
+    }
+    const auto r = replay_checked(s, {{0, 3}});
+    const auto& transfer = r.transfers.at(0);
+    check(transfer.data_size_bytes > 0 && transfer.hops.size() == 3 &&
+          transfer.route_nodes == std::vector<NetworkNodeId>{0, 1, 2, 3}, "B: three hops");
+    for (LinkId i = 0; i < 3; ++i) {
+        const auto& h = transfer.hops[i];
+        check(h.link_id == i && h.start_time_s == 2 && h.finish_time_s == 2 &&
+              h.waiting_time_s == 0, "B: instantaneous hop");
+    }
+    check(r.tasks[1].ready_time_s == 2 && r.tasks[1].start_time_s == 2 &&
+          r.tasks[1].finish_time_s == 3 && r.makespan_s == 3 &&
+          r.total_communication_service_time_s == 0 && r.total_link_wait_time_s == 0,
+          "B: final delivery");
+}
+
+void zero_compute_cross_processor() {
+    // C: P0 的零工作量任务不能打断 P1 本轮启动，空闲 P2 则能在下一轮立即启动。
+    Scenario s({0, 1, 2, 1}, 3);
+    s.dag.add_dependency(0, 1, 0);
+    s.dag.add_dependency(0, 3, 0);
+    const auto r = replay_checked(s, {{0, 1, 1, 2}});
+    check(r.tasks[0].start_time_s == 0 && r.tasks[0].finish_time_s == 0 &&
+          r.tasks[2].start_time_s == 0 && r.tasks[2].finish_time_s == 2,
+          "C: simultaneous initial dispatch");
+    check(r.tasks[1].ready_time_s == 0 && r.tasks[1].start_time_s == 2 &&
+          r.tasks[3].ready_time_s == 0 && r.tasks[3].start_time_s == 0 &&
+          r.tasks[3].finish_time_s == 1 && r.makespan_s == 3, "C: cross-slot wakeup");
+}
+
+void mixed_completions() {
+    // D: P1 的计算先入堆。任务 2 还等末跳，必须和直接就绪的 3 一起竞争 P1。
+    Scenario s({1, 2, 1, 2}, 2);
+    s.net.add_link(0, 1, 1, 0);
+    s.dag.add_dependency(0, 2, 1);
+    s.dag.add_dependency(1, 3, 0);
+    s.dag.add_dependency(1, 2, 0);
+    const auto r = replay_checked(s, {{0, 1, 1, 1}});
+    check(r.tasks[1].finish_time_s == 2 && r.transfers.at(0).hops.at(0).finish_time_s == 2,
+          "D: mixed batch");
+    check(r.tasks[2].ready_time_s == 2 && r.tasks[3].ready_time_s == 2 &&
+          r.tasks[2].start_time_s == 2 && r.tasks[3].start_time_s == 3 &&
+          r.makespan_s == 5, "D: both completion types precede dispatch");
+}
+
 void validation() {
     Scenario empty({}, 0);
     check(empty.run({}).makespan_s == 0, "empty graph");
@@ -266,6 +344,10 @@ int main() try {
     request_order();
     request_only_on_arrival();
     zero_duration();
+    instant_transfer_competition();
+    instant_multihop_at_nonzero_time();
+    zero_compute_cross_processor();
+    mixed_completions();
     validation();
 } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';
