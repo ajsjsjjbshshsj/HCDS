@@ -20,6 +20,7 @@ add_library(hcds_core
     cpp/src/simulation_runtime.cpp
     cpp/src/communication_engine.cpp
     cpp/src/simulator.cpp
+    cpp/src/fcfs_scheduler.cpp
 )
 target_include_directories(hcds_core PUBLIC cpp/include)
 
@@ -44,7 +45,7 @@ add_executable(simulation_demo examples/simulation_demo.cpp)
 target_link_libraries(simulation_demo PRIVATE hcds_core)
 add_test(NAME simulation_demo COMMAND simulation_demo)
 
-foreach(suite IN ITEMS event_queue link_reservation simulation_runtime simulator)
+foreach(suite IN ITEMS event_queue link_reservation simulation_runtime simulator fcfs)
     add_executable(hcds_${suite}_tests cpp/tests/test_${suite}.cpp)
     target_link_libraries(hcds_${suite}_tests PRIVATE hcds_core)
     add_test(NAME ${suite} COMMAND hcds_${suite}_tests)
