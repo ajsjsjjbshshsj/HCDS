@@ -11,7 +11,7 @@ namespace hcds::detail {
 
 CommunicationEngine::CommunicationEngine(const Dag& dag, const ProcessorSet& processors,
                                          const NetworkTopology& topology, const SimulationPlan& plan,
-                                         SimulationResult& result)/构造函数，初始化网络拓扑、仿真结果、链路预约表、出站任务
+                                         SimulationResult& result)  // 构造函数，初始化网络拓扑、仿真结果、链路预约表、出站任务
     : topology_(topology), result_(result), reservations_(topology.link_count()),
       outgoing_(dag.tasks().size()) {
     const auto& mapping = plan.processor_for_task;//获取任务到处理器的映射
