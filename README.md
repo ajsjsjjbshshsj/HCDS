@@ -2,7 +2,7 @@
 
 **研究问题**　在计算能力与链路带宽不同的集群中，考虑网络拓扑和链路等待时间，能否缩短整个工作流的完成时间？
 
-**Step 1** 已实现任务 DAG、输入检查、环检测和拓扑排序。**Step 2** 已实现处理器内存检查、理论执行时间和有向网络的静态最短时间路由。**Step 3** 可模拟固定映射下的计算、逐跳传输与资源竞争。**Step 4.1** 新增静态 FCFS 放置基线。所有时间都是模型值。HEFT、CPOP、TCA-HEFT 和 CSV 加载器尚未实现。
+**Step 1** 已实现任务 DAG、输入检查、环检测和拓扑排序。**Step 2** 已实现处理器内存检查、理论执行时间和有向网络的静态最短时间路由。**Step 3** 可模拟固定映射下的计算、逐跳传输与资源竞争。**Step 4.1** 支持静态 FCFS 和严格运行时 FCFS。所有时间都是模型值。HEFT、CPOP、TCA-HEFT 和 CSV 加载器尚未实现。
 
 ## 先跑一次
 
@@ -30,7 +30,7 @@ ctest --test-dir build -C Release --output-on-failure
 
 Linux/macOS 下运行 `./build/hcds`。使用 Visual Studio 多配置生成器时，配置改用 `cmake -S . -B build-vs`，构建与测试也用 `build-vs`，运行 `.\build-vs\Release\hcds.exe`。不同生成器使用不同构建目录。CMake 3.16–3.19 可在构建目录内执行 `ctest -C Release --output-on-failure`。
 
-预期 CTest 共 10 项通过。原有 hcds 示例输出如下。
+预期 CTest 共 11 项通过。原有 hcds 示例输出如下。
 
 ```text
 Topological order: 0 1 2 3
@@ -50,6 +50,18 @@ const auto result = hcds::Simulator{}.run(dag, processors, net, plan);
 ```
 
 前三个独立任务的映射为 [0, 0, 1]。任务 1 等 P0 到 10 s，任务 2 可以在 P1 于 0 s 启动。加入第四个任务后，它需要 20 字节输入。按 1 byte/s、零时延传输，3 s 发送、23 s 到达，计算 1 s 后工作流在 24 s 结束。静态 FCFS 保证分配顺序，允许不同槽独立开工。详见[放置规则](docs/algorithm_plan.md)。
+
+### 严格运行时 FCFS
+
+包含 `hcds/fcfs_scheduler.h`，使用相同的任务、处理器和拓扑运行：
+
+```cpp
+const auto strict = hcds::StrictFcfsScheduler{}.run(dag, processors, net);
+```
+
+直接读取 `strict.tasks` 和 `strict.makespan_s`。队首等待空闲槽或输入时，后续任务都不能启动。仅重放处理器映射会丢失这个约束。
+
+运行 `ctest --test-dir build -C Release -R strict_fcfs -V`。在[内存阻塞例](cpp/tests/test_strict_fcfs.cpp)中，将上例的第三项计算量改为 80 MI，只运行三个根任务。两版映射同为 [0, 0, 1]。静态版中第三项在 P1 上从 0 运行到 8 s，严格版中它要等第二项在 P0 启动，从 10 运行到 18 s。预期输出为 `Memory blocking example: static 15 s, strict 18 s`。
 
 ## Step 3 · 手算一次固定映射
 

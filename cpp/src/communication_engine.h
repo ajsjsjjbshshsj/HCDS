@@ -12,6 +12,8 @@ namespace hcds::detail {
 // 每次 run 独立创建，构造时只验证并缓存静态路径，不预约资源。
 class CommunicationEngine {
 public:
+    CommunicationEngine(const NetworkTopology& topology, SimulationResult& result);
+    void submit_transfer(TransferRecord transfer);
     CommunicationEngine(const Dag& dag, const ProcessorSet& processors,
                         const NetworkTopology& topology, const SimulationPlan& plan,
                         SimulationResult& result);

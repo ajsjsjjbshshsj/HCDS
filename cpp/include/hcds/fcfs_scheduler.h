@@ -22,4 +22,12 @@ public:
     ) const;
 };
 
+// 在线全局队列。队首等待计算槽或输入时，其他任务均不得启动。
+// 必须返回运行记录，仅重放处理器映射会丢失队首阻塞。
+class StrictFcfsScheduler {
+public:
+    SimulationResult run(const Dag& dag, const ProcessorSet& processors,
+                         const NetworkTopology& topology) const;
+};
+
 }  // namespace hcds

@@ -57,3 +57,5 @@ Kahn 的普通队列取出前驱已全部列出的任务。网络允许双向连
 ## Step 4.1 · 为什么有两个不同的堆？
 
 [静态 FCFS](../cpp/src/fcfs_scheduler.cpp) 用入度和最大值递推计算预计可分配时间，全局候选堆决定下一个分配谁。运行时每个槽的就绪堆只接收数据已到齐的任务。试着手算 [dependency_times](../cpp/tests/test_fcfs.cpp)，解释为何任务 2 先入堆却由任务 3 先选处理器。
+
+**严格队首阻塞**　阅读 [communication_blocking](../cpp/tests/test_strict_fcfs.cpp)。任务 3、4 在 1 s 已收到输入，队首任务 2 的数据到 3 s 才传完。空槽仍要等到 3 s，但无需等到任务 2 在 6 s 结束。尝试解释为什么顺序启动仍允许并行执行，以及全局等待队列如何影响槽利用率。
