@@ -24,21 +24,20 @@ TaskStateMachine::TaskStateMachine(const Dag& dag, const ProcessorSet& processor
     : remaining_(dag.tasks().size()) {
     if (plan.processor_for_task.size() != dag.tasks().size()) {
         throw std::invalid_argument("plan must assign exactly one processor per task");
-    }
-    tasks_.reserve(dag.tasks().size());
+    }//计划必须为每个任务分配一个处理器
+    tasks_.reserve(dag.tasks().size());//预留空间
     for (const auto& task : dag.tasks()) {
         const auto p = plan.processor_for_task[task.id];
         if (!processors.contains(p)) {
-            throw std::out_of_range("plan references unknown processor");
+            throw std::out_of_range("plan references unknown processor");//计划引用未知处理器
         }
         tasks_.push_back({task.id, p, processors.execution_time(task, p)});
         for (const auto& edge : dag.adjacency()[task.id]) {
-            ++remaining_[edge.to].predecessors;
-            ++remaining_[edge.to].inputs;
+            ++remaining_[edge.to].predecessors;//前驱任务数量增加
+            ++remaining_[edge.to].inputs;//输入数量增加
         }
     }
-}
-
+}//构造函数完成
 void TaskStateMachine::predecessor_completed(TaskId id) {
     auto& count = remaining_.at(id).predecessors;
     if (count == 0) {
@@ -52,8 +51,8 @@ void TaskStateMachine::input_arrived(TaskId id) {
     if (pending.inputs <= pending.predecessors) {
         throw std::logic_error("input without a completed predecessor");
     }
-    --pending.inputs;
-}
+    --pending.inputs;//输入数量减少
+}//输入到达
 
 bool TaskStateMachine::can_ready(TaskId id) const {
     const auto& pending = remaining_.at(id);

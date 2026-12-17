@@ -9,7 +9,7 @@ namespace hcds {
 
 bool EventQueue::Later::operator()(const Event& a, const Event& b) const {
     return std::tie(a.event_time_s, a.sequence_id) > std::tie(b.event_time_s, b.sequence_id);
-}
+}//事件时间越早，优先级越高
 
 void EventQueue::push(double time, Completion completion) {
     detail::validate_time(time);
@@ -18,22 +18,22 @@ void EventQueue::push(double time, Completion completion) {
     }
     pending_.push({time, next_sequence_, completion});
     ++next_sequence_;
-}
+}//添加事件
 
 double EventQueue::next_time() const {
     if (empty()) {
         throw std::out_of_range("empty event queue");
     }
     return pending_.top().event_time_s;
-}
+}//返回下一个事件的时间
 
 Event EventQueue::pop() {
     if (empty()) {
-        throw std::out_of_range("empty event queue");
+        throw std::out_of_range("empty event queue");//事件队列为空
     }
-    const auto event = pending_.top();
-    pending_.pop();
+    const auto event = pending_.top();//取出队首事件
+    pending_.pop();//删除队首事件
     return event;
-}
+}//返回下一个事件
 
 }  // namespace hcds

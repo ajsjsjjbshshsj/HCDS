@@ -16,29 +16,29 @@ class TaskStateMachine {
 public:
     TaskStateMachine(const Dag& dag, const ProcessorSet& processors, const SimulationPlan& plan);
 
-    const TaskRecord& get(TaskId id) const { return tasks_.at(id); }
-    void predecessor_completed(TaskId id);
-    void input_arrived(TaskId id);
-    bool can_ready(TaskId id) const;
-    void ready(TaskId id, double now);
-    void start(TaskId id, double now);
-    void complete(TaskId id, double now);
-    std::vector<TaskRecord> take_completed() &&;
+    const TaskRecord& get(TaskId id) const { return tasks_.at(id); }//获取任务记录
+    void predecessor_completed(TaskId id);//前驱任务完成
+    void input_arrived(TaskId id);//输入到达
+    bool can_ready(TaskId id) const;//是否可以就绪
+    void ready(TaskId id, double now);//就绪
+    void start(TaskId id, double now);//开始
+    void complete(TaskId id, double now);//完成
+    std::vector<TaskRecord> take_completed() &&;//获取完成任务
 
 private:
     struct Remaining {
-        std::size_t predecessors = 0;
-        std::size_t inputs = 0;
+        std::size_t predecessors = 0;//前驱任务数量
+        std::size_t inputs = 0;//输入数量
     };
-    std::vector<Remaining> remaining_;
-    std::vector<TaskRecord> tasks_;
+    std::vector<Remaining> remaining_;//剩余任务
+    std::vector<TaskRecord> tasks_;//任务记录
 };
 
 class ProcessorRuntime {
 public:
-    void enqueue(const TaskRecord& task);
-    void dispatch(double now, TaskStateMachine& tasks, EventQueue& events);
-    void release(TaskId id);
+    void enqueue(const TaskRecord& task);//入队
+    void dispatch(double now, TaskStateMachine& tasks, EventQueue& events);//调度
+    void release(TaskId id);//释放
 
 private:
     using Entry = std::pair<double, TaskId>;
