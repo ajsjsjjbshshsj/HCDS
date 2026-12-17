@@ -14,6 +14,9 @@ namespace hcds::detail {
 
 class TaskStateMachine {
 public:
+    explicit TaskStateMachine(const Dag& dag);
+    void bind(const Task& task, const ProcessorSet& processors, ProcessorId processor);
+    bool predecessors_done(TaskId id) const { return remaining_.at(id).predecessors == 0; }
     TaskStateMachine(const Dag& dag, const ProcessorSet& processors, const SimulationPlan& plan);
 
     const TaskRecord& get(TaskId id) const { return tasks_.at(id); }
@@ -24,6 +27,7 @@ public:
     void start(TaskId id, double now);
     void complete(TaskId id, double now);
     std::vector<TaskRecord> take_completed() &&;
+    void finalize(SimulationResult& result) &&;
 
 private:
     struct Remaining {
@@ -36,6 +40,7 @@ private:
 
 class ProcessorRuntime {
 public:
+    bool idle() const { return !running_; }
     void enqueue(const TaskRecord& task);
     void dispatch(double now, TaskStateMachine& tasks, EventQueue& events);
     void release(TaskId id);

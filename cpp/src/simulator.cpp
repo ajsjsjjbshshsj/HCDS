@@ -1,9 +1,7 @@
 #include "hcds/simulator.h"
 #include "communication_engine.h"
 #include "simulation_runtime.h"
-#include "simulation_time.h"
 
-#include <algorithm>
 #include <set>
 #include <utility>
 #include <variant>
@@ -72,12 +70,7 @@ SimulationResult Simulator::run(const Dag& dag, const ProcessorSet& processors,
         now = events.next_time();
     }
 
-    result.tasks = std::move(tasks).take_completed();
-    for (const auto& task : result.tasks) {
-        result.makespan_s = std::max(result.makespan_s, task.finish_time_s);
-        result.total_computation_time_s = detail::add_time(
-            result.total_computation_time_s, task.finish_time_s - task.start_time_s);
-    }
+    std::move(tasks).finalize(result);
     return result;
 }
 
