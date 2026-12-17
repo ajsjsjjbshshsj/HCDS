@@ -11,21 +11,21 @@ namespace hcds::detail {
 
 CommunicationEngine::CommunicationEngine(const Dag& dag, const ProcessorSet& processors,
                                          const NetworkTopology& topology, const SimulationPlan& plan,
-                                         SimulationResult& result)
+                                         SimulationResult& result)  // 构造函数，初始化网络拓扑、仿真结果、链路预约表、出站任务
     : topology_(topology), result_(result), reservations_(topology.link_count()),
       outgoing_(dag.tasks().size()) {
-    const auto& mapping = plan.processor_for_task;
-    for (TaskId from = 0; from < outgoing_.size(); ++from) {
-        auto& deliveries = outgoing_[from];
-        for (const auto& edge : dag.adjacency()[from]) {
-            const auto to = edge.to;
-            Delivery delivery{to, std::nullopt};
+    const auto& mapping = plan.processor_for_task;//获取任务到处理器的映射
+    for (TaskId from = 0; from < outgoing_.size(); ++from) {//遍历所有任务，从0到outgoing_.size()-1
+        auto& deliveries = outgoing_[from];//获取出站任务的交付列表
+        for (const auto& edge : dag.adjacency()[from]) {//遍历所有出边
+            const auto to = edge.to;//获取目的任务的ID
+            Delivery delivery{to, std::nullopt};//创建一个Delivery对象，初始化目的地和传输ID
             if (mapping[from] != mapping[to] && edge.data_size_bytes > 0) {
-                const auto source = processors.get_processor(mapping[from]).network_node_id;
-                const auto destination = processors.get_processor(mapping[to]).network_node_id;
-                auto route = topology.find_route(source, destination, edge.data_size_bytes);
+                const auto source = processors.get_processor(mapping[from]).network_node_id;//获取源节点的ID
+                const auto destination = processors.get_processor(mapping[to]).network_node_id;//获取目的节点的ID
+                auto route = topology.find_route(source, destination, edge.data_size_bytes);//查找路由
                 if (!route) {
-                    throw std::domain_error("unreachable transfer for tasks " +
+                    throw std::domain_error("unreachable transfer for tasks " +//如果找不到路由，则抛出异常 
                                             std::to_string(from) + " -> " + std::to_string(to));
                 }
                 // 不同处理器可共享端点。此时保留零跳路径，数据随生产者完成而到达。
