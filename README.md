@@ -2,7 +2,7 @@
 
 **研究问题**　在计算能力与链路带宽不同的集群中，考虑网络拓扑和链路等待时间，能否缩短整个工作流的完成时间？
 
-**Step 1** 已实现任务 DAG、输入检查、环检测和拓扑排序。**Step 2** 已实现处理器内存检查、理论执行时间和有向网络的静态最短时间路由。Step 3 离散事件模拟器、链路预约以及 FCFS、HEFT、CPOP、TCA-HEFT 均未实现。当前时间均为模型估计，不提供真实集群测量。
+**Step 1** 已实现任务 DAG、输入检查、环检测和拓扑排序。**Step 2** 已实现处理器内存检查、理论执行时间和有向网络的静态最短时间路由。**Step 3** 可模拟固定映射下的计算、逐跳传输与资源竞争。所有时间都是模型值。FCFS、HEFT、CPOP、TCA-HEFT 和 CSV 加载器尚未实现。
 
 ## 先跑一次
 
@@ -30,7 +30,7 @@ ctest --test-dir build -C Release --output-on-failure
 
 Linux/macOS 下运行 `./build/hcds`。使用 Visual Studio 多配置生成器时，配置改用 `cmake -S . -B build-vs`，构建与测试也用 `build-vs`，运行 `.\build-vs\Release\hcds.exe`。不同生成器使用不同构建目录。CMake 3.16–3.19 可在构建目录内执行 `ctest -C Release --output-on-failure`。
 
-预期 CTest 的 `dag`、`diamond_demo`、`processor`、`network_topology` 四项均通过。原有 hcds 示例输出如下。
+预期 CTest 共 9 项通过。保留原有 `dag`、`diamond_demo`、`processor`、`network_topology`，新增 `simulation_demo`、`event_queue`、`link_reservation`、`simulation_runtime`、`simulator`。原有 hcds 示例输出如下。
 
 ```text
 Topological order: 0 1 2 3
@@ -39,6 +39,22 @@ Topological order: 0 1 2 3
 试着交换 1 和 2。为什么顺序依然合法？先看[菱形图手算](examples/README.md)，再对照 [Kahn 算法](cpp/src/dag.cpp)。
 
 在本机 PowerShell 运行 `.\build\hcds_processor_tests.exe` 和 `.\build\hcds_network_tests.exe` 可查看计算时间和两种消息的路径。预期 12000 MI 在 10000 MI/s 的处理器上耗时 1.2 s。网络测试以代码构造[合成拓扑](examples/basic_cluster/)，1024 bytes 经节点 1，104857600 bytes 经节点 2。五份 CSV 供手算与后续导入参考，当前不自动读取。详见[输入格式](docs/data_schema.md)。
+
+## Step 3 · 手算一次固定映射
+
+构建后在 Windows 运行 `.\build\simulation_demo.exe`，Linux/macOS 运行 `./build/simulation_demo`。多配置生成器使用对应的 Release 子目录。对照[示例源码](examples/simulation_demo.cpp)，任务 0 先算 20 / 10 = 2 s。链路传输 100 bytes 用时 0.5 + 100 / 50 = 2.5 s。数据在 4.5 s 到达后，任务 1 再算 60 / 20 = 3 s。
+
+```text
+Task 0 on P0 ready 0 s, compute [0, 2) s
+Task 1 on P1 ready 4.5 s, compute [4.5, 7.5) s
+0 -> 1 (100 bytes)
+Link 0 [2, 4.5) s, wait 0 s
+Makespan = 7.5 s
+```
+
+`Simulator{}.run(dag, processors, topology, plan)` 接受按 TaskId 索引的 `plan.processor_for_task`。返回的 [SimulationResult](cpp/include/hcds/simulation_types.h) 按任务 ID 给出就绪、开始、结束与计算时长，按源任务 ID 和出边插入顺序给出路径与逐跳区间，并分别汇总计算、链路服务和等待时间。空图的四项指标均为 0。
+
+单线程模拟时钟从 0 s 开始。每轮先收齐轮初已有的同刻完成事件，再按固定顺序预约当前跳、处理交付、更新就绪队列。空闲槽各自按（就绪时间，任务 ID）启动至多一个任务。各槽在模拟时间上同时启动。零时长跳和零工作量任务产生的完成事件在同一时刻的下一轮处理，不抢占已启动任务。重复到这一时刻没有待处理事件为止。链路独占左闭右开区间，可插入空隙。详见[系统模型与 Step 3.1 审查记录](docs/system_model.md)。模拟器不选择处理器，不动态改路，也不模拟协议栈。
 
 ## 目录与阅读顺序
 
@@ -51,6 +67,8 @@ Topological order: 0 1 2 3
 | [处理器集合](cpp/src/processor_set.cpp) | 先查内存，再计算执行时间，最后校验网络端点引用 |
 | [网络拓扑](cpp/src/network_topology.cpp) | 用链路 ID 存邻接表，按消息大小求最短时间路径 |
 | [路由测试](cpp/tests/test_network_topology.cpp) | 对照手算结果，检查方向、平行链路和并列路径 |
+| [事件循环](cpp/src/simulator.cpp) | 观察同刻完成、预约和启动之间的顺序 |
+| [集成测试](cpp/tests/test_simulator.cpp) | 跟踪共享瓶颈、传输等待和完全相同的重复运行 |
 | [examples](examples/README.md) | 手算、边界情形与练习 |
 | [docs](docs/408_mapping.md) | 408 复盘、[研究问题](docs/research_problem.md)、[系统模型](docs/system_model.md)、[算法计划](docs/algorithm_plan.md)、[实验计划](docs/experiment_plan.md) |
 
