@@ -13,7 +13,7 @@ ProcessorId ProcessorSet::add_processor(double speed, double capacity, NetworkNo
     if (!std::isfinite(capacity) || capacity < 0) {
         throw std::invalid_argument("memory_capacity_mb must be finite and nonnegative");
     }
-    const auto id = size();
+    const auto id = size();//处理器ID
     processors_.push_back({id, speed, capacity, node});
     return id;
 }
