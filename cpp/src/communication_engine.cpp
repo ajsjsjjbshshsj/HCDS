@@ -9,6 +9,18 @@
 
 namespace hcds::detail {
 
+CommunicationEngine::CommunicationEngine(const NetworkTopology& topology, SimulationResult& result)
+    : topology_(topology), result_(result), reservations_(topology.link_count()) {}
+
+void CommunicationEngine::submit_transfer(TransferRecord transfer) {
+    const auto id = result_.transfers.size();
+    result_.transfers.push_back(std::move(transfer));
+    const auto& links = result_.transfers.back().route_links;
+    if (!links.empty()) {
+        requests_.push_back({id, 0, links.front()});
+    }
+}
+
 CommunicationEngine::CommunicationEngine(const Dag& dag, const ProcessorSet& processors,
                                          const NetworkTopology& topology, const SimulationPlan& plan,
                                          SimulationResult& result)  // 构造函数，初始化网络拓扑、仿真结果、链路预约表、出站任务
