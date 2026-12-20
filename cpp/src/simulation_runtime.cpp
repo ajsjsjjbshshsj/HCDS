@@ -23,21 +23,21 @@ const char* state_name(TaskState state) {
 
 TaskStateMachine::TaskStateMachine(const Dag& dag)
     : remaining_(dag.tasks().size()) {
-    tasks_.reserve(dag.tasks().size());
+    tasks_.reserve(dag.tasks().size());//预留空间
     for (const auto& task : dag.tasks()) {
         tasks_.push_back({task.id, std::numeric_limits<ProcessorId>::max(), 0});
         for (const auto& edge : dag.adjacency()[task.id]) {
-            ++remaining_[edge.to].predecessors;
-            ++remaining_[edge.to].inputs;
+            ++remaining_[edge.to].predecessors;//前驱任务数量增加
+            ++remaining_[edge.to].inputs;//输入数量增加
         }
     }
-}
+}//构造函数完成
 
 TaskStateMachine::TaskStateMachine(const Dag& dag, const ProcessorSet& processors,
                                    const SimulationPlan& plan) : TaskStateMachine(dag) {
     if (plan.processor_for_task.size() != dag.tasks().size()) {
         throw std::invalid_argument("plan must assign exactly one processor per task");
-    }
+    }//计划必须为每个任务分配一个处理器
     for (const auto& task : dag.tasks()) {
         bind(task, processors, plan.processor_for_task[task.id]);
     }
@@ -49,7 +49,7 @@ void TaskStateMachine::bind(const Task& task, const ProcessorSet& processors, Pr
         throw std::logic_error("task already bound");
     }
     if (!processors.contains(p)) {
-        throw std::out_of_range("unknown processor");
+        throw std::out_of_range("unknown processor");//计划引用未知处理器
     }
     record.execution_time_s = processors.execution_time(task, p);
     record.processor_id = p;
@@ -68,8 +68,8 @@ void TaskStateMachine::input_arrived(TaskId id) {
     if (pending.inputs <= pending.predecessors) {
         throw std::logic_error("input without a completed predecessor");
     }
-    --pending.inputs;
-}
+    --pending.inputs;//输入数量减少
+}//输入到达
 
 bool TaskStateMachine::can_ready(TaskId id) const {
     const auto& pending = remaining_.at(id);
