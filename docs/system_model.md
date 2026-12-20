@@ -25,6 +25,10 @@ w(i,p) = workload_mi(i) / compute_speed_mi_per_s(p)
 
 `ProcessorSet` 按添加顺序从 0 分配 ID。`is_memory_feasible` 允许刚好等于容量，超过返回 false。`execution_time(task, id)` 超容量抛 domain_error，溢出抛 overflow_error。非法物理量抛 invalid_argument，ID 越界抛 out_of_range。处理器和网络分别构造，再用 `validate_processor_network_mapping` 校验。可共享端点，空处理器集无需端点，缺失引用抛 out_of_range。
 
+规划函数 [`average_computation_cost`](../cpp/src/scheduling_cost.cpp) 只对内存可行的处理器等权平均 `w(i,p)`，不计排队和通信。若没有可行处理器（含空集合），抛出 `std::domain_error`。例如，120 MI 的任务需要 100 MB 内存，三台处理器的速度分别为 10、30、20 MI/s，容量分别为 200、50、150 MB。第二台内存不足，平均成本为 (12 + 6) / 2 = 9 s。
+
+按处理器 ID 递增遍历，遇到第 k 台可行处理器时更新 `mean += (w(i,p) - mean) / k`。这样可避免中间总和溢出，单台执行时间溢出仍由 `execution_time` 报错。对 P 台处理器用时 O(P)，额外空间 O(1)。
+
 每个处理器只有一个计算槽，任务不可抢占。超内存的放置不可行。第一版不建模并行核心、共享缓存或内存带宽。
 
 ## 3. 有向网络与静态路由（已实现）
