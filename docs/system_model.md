@@ -25,7 +25,39 @@ w(i,p) = workload_mi(i) / compute_speed_mi_per_s(p)
 
 `ProcessorSet` 按添加顺序从 0 分配 ID。`is_memory_feasible` 允许刚好等于容量，超过返回 false。`execution_time(task, id)` 超容量抛 domain_error，溢出抛 overflow_error。非法物理量抛 invalid_argument，ID 越界抛 out_of_range。处理器和网络分别构造，再用 `validate_processor_network_mapping` 校验。可共享端点，空处理器集无需端点，缺失引用抛 out_of_range。
 
+规划函数 [`average_computation_cost`](../cpp/src/scheduling_cost.cpp) 只对内存可行的处理器等权平均 `w(i,p)`，不计排队和通信。若没有可行处理器（含空集合），抛出 `std::domain_error`。例如，120 MI 的任务需要 100 MB 内存，三台处理器的速度分别为 10、30、20 MI/s，容量分别为 200、50、150 MB。第二台内存不足，平均成本为 (12 + 6) / 2 = 9 s。
+
+按处理器 ID 递增遍历，遇到第 k 台可行处理器时更新 `mean += (w(i,p) - mean) / k`。这样可避免中间总和溢出，单台执行时间溢出仍由 `execution_time` 报错。对 P 台处理器用时 O(P)，额外空间 O(1)。
+
 每个处理器只有一个计算槽，任务不可抢占。超内存的放置不可行。第一版不建模并行核心、共享缓存或内存带宽。
+
+### 规划阶段的平均通信成本
+
+对正数据量依赖，[`average_communication_cost`](../cpp/src/scheduling_cost.cpp) 使用 [HEFT 原文公式 (3)](https://disco.ethz.ch/courses/fs14/seminar/paper/Jochen/4.pdf#page=3) 估计排序所需的静态通信成本（秒）。
+
+```text
+avg_c = data_size_bytes / average_bandwidth_bytes_per_s + average_startup_time_s
+```
+
+`data_size_bytes` 与 `average_startup_time_s` 须有限且非负，`average_bandwidth_bytes_per_s` 须有限且为正，否则抛 `std::invalid_argument`。零字节依赖只保留先后约束，成本记 0，不计启动时延。输入均合法时，若除法或求和结果超出有限 `double` 范围，抛 `std::overflow_error`。该公式使用调用方给出的平均带宽与平均启动时延，不计具体路径和链路排队。
+
+例如，120,000,000 bytes 除以 20,000,000 bytes/s 再加 0.5 s 得 6.5 s。零字节免除启动时间是 HCDS 的约定，判断依据是原始字节数。若正数据量除以带宽后下溢到 0，仍计启动时间。用于实验分组的 [CCR](experiment_plan.md) 另行平均各可达处理器对的路径耗时。
+
+调用方用与 `ProcessorSet` 相同的 ID 顺序提供 P×P 有向带宽矩阵 B（bytes/s）和长度为 P 的发送端启动时间向量 L（s）。[`StaticCommunicationCosts`](../cpp/include/hcds/scheduling_cost.h) 要求 P ≥ 1。矩阵按行表示源、按列表示目标，对角线忽略，其他元素须有限且为正。L 的元素须有限且非负。非法维度或数值抛 `std::invalid_argument`，处理器 ID 越界抛 `std::out_of_range`。
+
+- 排序估计 `average_cost(S)` 使用所有 P(P−1) 个有向跨处理器带宽的算术平均，以及 P 个启动时间的算术平均。两个均值均与特定任务的内存要求无关。仅一台处理器时所有通信都在本地，成本为 0。
+- 放置估计 `cost(m, n, S)` 在不同处理器间传送正数据量时为 `L[m] + S / B[m][n]`。同处理器或零字节时为 0。两种查询均检查数据量。模型不推断网络可达性，既有模拟器仍会拒绝不可达映射。
+- 构造并保存参数需 O(P²) 时间与空间，单次查询需 O(1) 时间与额外空间。
+
+[手算示例](../cpp/tests/test_scheduling_cost.cpp) 使用以下参数。
+
+```cpp
+const hcds::StaticCommunicationCosts costs(
+    {{0, 10, 20}, {30, 0, 10}, {20, 30, 0}}, {0.25, 0.5, 0.75});
+costs.average_cost(120);  // 0.5 + 120 / 20 = 6.5 s
+costs.cost(0, 1, 120);    // 0.25 + 120 / 10 = 12.25 s
+costs.cost(1, 0, 120);    // 0.5 + 120 / 30 = 4.5 s
+```
 
 ## 3. 有向网络与静态路由（已实现）
 
