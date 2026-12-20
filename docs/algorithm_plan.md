@@ -1,10 +1,10 @@
 # 调度算法计划
 
-**当前进度**　两版 FCFS 已实现。按[项目规划书](project_plan.md)先完成 Step 4.2 HEFT，再完成 Step 4.3 CPOP。实现前逐项对照[经典论文](https://disco.ethz.ch/courses/fs14/seminar/paper/Jochen/4.pdf)核验通信均值、入口与出口处理、并列关键路径和优先级规则。内存限制等项目扩展单独注明。
+**当前进度**　两版 FCFS、平均计算成本、静态通信成本与向上秩已实现。Step 4.2 接下来实现 HEFT 排序与插空放置。Step 4.3 复现 CPOP。逐项对照[经典论文](https://disco.ethz.ch/courses/fs14/seminar/paper/Jochen/4.pdf)核验入口与出口处理、并列关键路径和优先级规则。内存限制等项目扩展单独注明。
 
 ## 公共记号
 
-- w(i,p) 为任务 i 在处理器 p 的计算时间。avg_w(i) 表示其在可行处理器上的算术平均。avg_c(i,j) 表示静态平均通信成本，项目实验口径见[实验计划](experiment_plan.md)。实验分组用的 CCR 不直接决定基线公式。
+- w(i,p) 为任务 i 在处理器 p 的计算时间。avg_w(i) 表示其在可行处理器上的算术平均。avg_c(i,j) 由[静态通信参数](system_model.md#规划阶段的平均通信成本)计算。实验分组用的 [CCR](experiment_plan.md) 单独统计。
 - pred(i)、succ(i) 分别为直接前驱和直接后继集合。以下两个递推中，空集上的最大项取 0。
 
 ```text
@@ -13,6 +13,33 @@ rank_d(i) = max_{k in pred(i)} [rank_d(k) + avg_w(k) + avg_c(k,i)]
 ```
 
 逆拓扑序计算向上秩，正拓扑序计算向下秩。向下秩不含自身计算量，因此两者相加只计算一次当前顶点。静态计划中，前驱已排定表示已知其预计完成时间，实际执行仍按[就绪条件](system_model.md)检查。
+
+## Step 4.2.2 · 从多跳路径理解静态通信参数
+
+[原论文公式 (2)–(3)](https://disco.ethz.ch/courses/fs14/seminar/paper/Jochen/4.pdf#page=3) 用有向带宽矩阵 B 和发送处理器的启动时间向量 L 描述通信。HCDS 的经典基线由调用方显式提供 B 和 L。计算向上秩时用 `StaticCommunicationCosts::average_cost`，评估具体放置时用 `cost`。两者均不调用 Dijkstra。实验须记录 B、L 和模拟拓扑，便于解释预测与运行结果的差异。
+
+在 HCDS 的逐跳存储转发模型中，给定一条固定的非空路径，不计排队时可将各跳时间相加。对正数据量 S，有
+
+```text
+T(S) = sum(latency_h) + S * sum(1 / bandwidth_h)
+L_path = sum(latency_h)
+B_path = 1 / sum(1 / bandwidth_h)
+```
+
+用[网络测试中的 message_size](../cpp/tests/test_network_topology.cpp) 手算，S 的单位为 bytes。经节点 1 的两跳各为 0.001 s、1,000,000 bytes/s，经节点 2 的两跳各为 0.01 s、100,000,000 bytes/s。
+
+| 路径 | 无排队耗时（s） | 1,024 bytes | 104,857,600 bytes |
+|---|---|---:|---:|
+| 经节点 1 | 0.002 + S / 500,000 | 0.004048 s | 209.7172 s |
+| 经节点 2 | 0.020 + S / 50,000,000 | 0.02002048 s | 2.117152 s |
+
+两条路径在约 9,091 bytes 处耗时相等。小消息选节点 1，大消息选节点 2。一组固定的带宽与启动时间无法同时复现两段曲线。此外，路径时延可能随目的端变化，原论文的启动时间只随发送端变化。因此上述路径等效参数仅用于解释近似误差。多跳选路保留给统一模拟器与后续拓扑对照。
+
+## Step 4.2.3 · 向上秩
+
+[`compute_upward_ranks`](../cpp/src/task_rank.cpp) 按逆拓扑序计算，按 TaskId 存放结果。以[菱形图](../cpp/tests/test_task_rank.cpp)为例，出口 D 的秩为 8，B 与 C 分别为 20 + 3 + 8 = 31 和 15 + 5 + 8 = 28，入口 A 为 10 + max(2 + 31, 4 + 28) = 43。秩用于排序，模拟 makespan 由执行记录决定。
+
+静态通信参数预计算后，拓扑排序耗时 O(V + E)，每个任务扫描 P 台处理器，每条依赖查询一次平均通信成本。总时间 O(VP + V + E)，额外空间 O(V)。通信矩阵规模须与处理器数量一致，递推中任一加法溢出均抛出 `std::overflow_error`。
 
 ## 三条基线
 
