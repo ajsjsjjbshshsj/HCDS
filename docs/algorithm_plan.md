@@ -1,6 +1,6 @@
 # 调度算法计划
 
-**当前进度**　两版 FCFS、平均计算成本、静态通信成本与向上秩已实现。Step 4.2 接下来实现 HEFT 排序与插空放置。Step 4.3 复现 CPOP。逐项对照[经典论文](https://disco.ethz.ch/courses/fs14/seminar/paper/Jochen/4.pdf)核验入口与出口处理、并列关键路径和优先级规则。内存限制等项目扩展单独注明。
+**当前进度**　两版 FCFS、平均计算成本、静态通信成本、向上秩与按秩排序，以及处理器插空日历已实现。Step 4.2 接下来把数据就绪时间、EST/EFT 选择和插空放置接成完整 HEFT。Step 4.3 复现 CPOP。逐项对照[经典论文](https://disco.ethz.ch/courses/fs14/seminar/paper/Jochen/4.pdf)核验入口与出口处理、并列关键路径和优先级规则。内存限制等项目扩展单独注明。
 
 ## 公共记号
 
@@ -40,6 +40,12 @@ B_path = 1 / sum(1 / bandwidth_h)
 [`compute_upward_ranks`](../cpp/src/task_rank.cpp) 按逆拓扑序计算，按 TaskId 存放结果。以[菱形图](../cpp/tests/test_task_rank.cpp)为例，出口 D 的秩为 8，B 与 C 分别为 20 + 3 + 8 = 31 和 15 + 5 + 8 = 28，入口 A 为 10 + max(2 + 31, 4 + 28) = 43。秩用于排序，模拟 makespan 由执行记录决定。
 
 静态通信参数预计算后，拓扑排序耗时 O(V + E)，每个任务扫描 P 台处理器，每条依赖查询一次平均通信成本。总时间 O(VP + V + E)，额外空间 O(V)。通信矩阵规模须与处理器数量一致，递推中任一加法溢出均抛出 `std::overflow_error`。
+
+## Step 4.2.4 · 按向上秩排序
+
+[`order_by_upward_ranks`](../cpp/src/task_rank.cpp) 检查秩数组长度和每个秩的有限性、非负性，再取拓扑序（有环抛 `std::runtime_error`）。对每条边 u → v，要求 `ranks[u] >= ranks[v]`。外部传入的秩若违反此条件，降序排序会将后继提前，故抛 `std::invalid_argument`。
+
+按秩降序稳定排序后，严格高秩的前驱排在后继之前，同秩任务保留原拓扑序。菱形图的处理顺序为 0, 1, 2, 3。全零秩链 2 → 0 → 1 仍按 2, 0, 1 处理。拓扑排序与检查耗时 O(V + E)，额外空间 O(V)。C++17 的 `std::stable_sort` 在辅助缓冲区充足时使用 O(V log V) 次比较，缓冲区不足时上界为 O(V log² V)。
 
 ## 三条基线
 

@@ -40,4 +40,31 @@ std::vector<double> compute_upward_ranks(
     return ranks;
 }
 
+std::vector<TaskId> order_by_upward_ranks(
+    const Dag& dag,
+    const std::vector<double>& ranks) {
+
+    if (ranks.size() != dag.tasks().size()) {
+        throw std::invalid_argument("ranks size must match task count");
+    }
+    for (const double rank : ranks) {
+        if (!std::isfinite(rank) || rank < 0.0) {
+            throw std::invalid_argument("rank must be finite and nonnegative");
+        }
+    }
+    auto order = dag.topological_order();
+    // 稳定排序只保留同秩任务的相对顺序。外部传入的秩不能让后继排到前驱之前。
+    for (TaskId from : order) {
+        for (const Edge& edge : dag.adjacency()[from]) {
+            if (ranks[from] < ranks[edge.to]) {
+                throw std::invalid_argument("successor rank exceeds predecessor rank");
+            }
+        }
+    }
+    std::stable_sort(order.begin(), order.end(), [&ranks](TaskId a, TaskId b) {
+        return ranks[a] > ranks[b];
+    });
+    return order;
+}
+
 }  // namespace hcds
