@@ -57,7 +57,8 @@ int Balanced::choose(int size, int width, int t) const {
 
 void Balanced::admit(int t) {
     while (!pending_.empty()) {
-        const auto [size, id] = *pending_.begin();
+        const int size = pending_.begin()->first;
+        const int id = pending_.begin()->second;
         const int g = choose(size, width_[id], t);
         if (!g) break;  // all larger requests also fail the capacity check
         pending_.erase(pending_.begin());
@@ -77,8 +78,11 @@ void Balanced::admit(int t) {
 }
 
 void Balanced::complete(int t) {
-    while (!ends_.empty() && std::get<0>(ends_.top()) == t) {
-        const auto [end, id, v] = ends_.top();
+    // Release everything already finished if the peer advances its clock.
+    // No new launches can be backdated to a tick that we did not receive.
+    while (!ends_.empty() && std::get<0>(ends_.top()) <= t) {
+        int end, id, v;
+        std::tie(end, id, v) = ends_.top();
         ends_.pop();
         auto& card = cards_[home_[id]];
         --card.running;
@@ -114,7 +118,8 @@ std::vector<Launch> Balanced::step(int t) {
     for (int g = 1; g < int(cards_.size()); ++g) {
         Card& card = cards_[g];
         while (card.running < p_.concurrency && !card.ready.empty()) {
-            const auto [id, v] = card.ready.front();
+            int id, v;
+            std::tie(id, v) = card.ready.front();
             card.ready.pop();
             ++card.running;
             // Replace this kernel's duration in work by its last step t + duration.

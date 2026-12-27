@@ -10,7 +10,7 @@ int main(int argc, char** argv) {
         if (argc != 1 && !work_only) {
             throw std::invalid_argument("usage: hw40_p1 [--work-only]");
         }
-        return hw40::play<hw40::Balanced>(!work_only);
+        return hw40::play<hw40::Balanced>(!work_only, hw40::Ticks::Increasing);
     } catch (const std::exception& e) {
         std::cerr << "hw40_p1: " << e.what() << '\n';
         return 1;

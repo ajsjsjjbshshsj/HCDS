@@ -30,9 +30,9 @@ def live(case, name, *options, save=None):
 def test_packages():
     with zipfile.ZipFile(ARCHIVE / "huawei40-p0.zip") as z:
         assert z.read("Solution.cpp") == (ARCHIVE / "Solution.cpp").read_bytes()
-    with zipfile.ZipFile(ARCHIVE / "p1/huawei40-p1.zip") as z:
+    with zipfile.ZipFile(ARCHIVE / "p1-1/huawei40-p1-1.zip") as z:
         assert z.namelist() == ["Solution.cpp"]
-        assert z.read("Solution.cpp") == (ARCHIVE / "p1/Solution.cpp").read_bytes()
+        assert z.read("Solution.cpp") == (ARCHIVE / "p1-1/Solution.cpp").read_bytes()
         assert b'#include "' not in z.read("Solution.cpp")
 
 
@@ -48,7 +48,7 @@ def test_controls(case, p0, work, p1, tmp_path):
     assert live(source, "submission", save=old) == p0
     assert live(source, "io_control", save=new) == p0
     assert old.read_bytes() == new.read_bytes()
-    assert live(source, "p1_submission", "--work-only") == work
+    assert live(source, "p1", "--work-only") == work
     assert live(source, "p1_submission") == p1
 
 

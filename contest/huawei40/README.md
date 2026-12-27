@@ -1,18 +1,20 @@
-# 华为算法挑战赛第 40 期 · P1
+# 华为算法挑战赛第 40 期 · P1.1
 
 比赛版独立构建，根目录的毕设工程没有新增目标或依赖。P1 在 P0 安全版的约束下为整份请求选择 GPU，保留 P0 的两种基线、判题器和原提交包。参见[比赛模型](docs/system_model.md)与 [P1 选卡、计时和反例](docs/p1.md)。
 
-## P1 快速验证
+## P1.1 快速验证
+
+原 P1 在平台返回 `Run timeout`。P1.1 保留选卡策略，修复本地复现的四种启动和管道兼容性问题。见[新版与旧包对照](docs/p1_1.md)。尚无线上用例明细，不能据此判定平台超时已解决。
 
 在比赛工作树根目录打开 MSVC x64 开发者终端，或用 Windows PowerShell 执行下面第一条命令。需要 Python 3.10+ 和 pytest。
 
 ```powershell
-cmd.exe /d /c 'call "C:\Program Files\Microsoft Visual Studio\2022\Preview\VC\Auxiliary\Build\vcvars64.bat" && cmake -S contest/huawei40 -B build-p1 -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TRY_COMPILE_CONFIGURATION=Release && cmake --build build-p1 --config Release && ctest --test-dir build-p1 -C Release --output-on-failure'
-python contest/huawei40/run.py build-p1/hw40_judge.exe contest/huawei40/examples/balance.in build-p1/hw40_p1_submission.exe
-python contest/huawei40/run.py build-p1/hw40_judge.exe contest/huawei40/examples/balance.in build-p1/hw40_submission.exe
+cmd.exe /d /c 'call "C:\Program Files\Microsoft Visual Studio\2022\Preview\VC\Auxiliary\Build\vcvars64.bat" && cmake -S contest/huawei40 -B build-p11 -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TRY_COMPILE_CONFIGURATION=Release && cmake --build build-p11 --config Release && ctest --test-dir build-p11 -C Release --output-on-failure'
+python contest/huawei40/run.py build-p11/hw40_judge.exe contest/huawei40/examples/balance.in build-p11/hw40_p1_submission.exe
+python contest/huawei40/run.py build-p11/hw40_judge.exe contest/huawei40/examples/balance.in build-p11/hw40_submission.exe
 ```
 
-同一两卡输入应分别得到 P1 的 V=7 和 P0 的 V=13。提交候选为 `build-p1/p1/huawei40-p1.zip`，根目录仅含 `Solution.cpp`。P0 包仍可在 `build-p1/huawei40-p0.zip` 重新生成，原 `build-p0` 无须重建。P1 的 Linux 版本调用 `read/write`，Windows 使用 `_read/_write`，每轮写完所有字节才继续读取。
+同一两卡输入应分别得到 P1.1 的 V=7 和 P0 的 V=13。提交候选为 `build-p11/p1-1/huawei40-p1-1.zip`，根目录仅含 `Solution.cpp`。P0 包仍可在 `build-p11/huawei40-p0.zip` 重新生成。保留旧版 `build-p1` 供对照。提交程序只读标准输入，消融参数 `--work-only` 仅适用于本地 `hw40_p1`。
 
 **时间风险**　提交前仍需关注长时间无请求的用例。在本机 Linux 默认进程调度下，50 万次管道往返仍超过 1 秒。不要用文件重放、单核诊断或仅用户态时间代替赛台 CPU 结论。
 
@@ -36,7 +38,7 @@ cmd.exe /d /c 'call "C:\Program Files\Microsoft Visual Studio\2022\Preview\VC\Au
 
 ## 跑一次
 
-以下为 P0 的 PowerShell 示例。若使用 P1 的构建目录，把 `build-p0` 换成 `build-p1` 即可使用原基线。Linux 下去掉 `.exe`，使用 `python3`。在 Windows 多配置构建中可执行文件位于构建目录的 `Release` 子目录。
+以下为 P0 的 PowerShell 示例。若使用 P1.1 的构建目录，把 `build-p0` 换成 `build-p11` 即可使用原基线。Linux 下去掉 `.exe`，使用 `python3`。在 Windows 多配置构建中可执行文件位于构建目录的 `Release` 子目录。
 
 ```powershell
 # 重放题面给出的答案

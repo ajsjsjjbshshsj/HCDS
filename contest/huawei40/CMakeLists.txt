@@ -36,12 +36,12 @@ add_executable(hw40_io_control src/io_control.cpp)
 target_link_libraries(hw40_io_control PRIVATE hw40_core)
 add_executable(hw40_p1 src/p1.cpp src/balanced.cpp)
 target_link_libraries(hw40_p1 PRIVATE hw40_core)
-set(p1_dir "${CMAKE_CURRENT_BINARY_DIR}/p1")
-add_custom_command(OUTPUT "${p1_dir}/Solution.cpp" "${p1_dir}/huawei40-p1.zip"
+set(p1_dir "${CMAKE_CURRENT_BINARY_DIR}/p1-1")
+add_custom_command(OUTPUT "${p1_dir}/Solution.cpp" "${p1_dir}/huawei40-p1-1.zip"
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/package_solution.py"
-            "${p1_dir}" p1
+            "${p1_dir}" p1-1
     DEPENDS package_solution.py src/problem.hpp src/problem.cpp src/balanced.hpp
-            src/balanced.cpp src/live.hpp src/p1.cpp
+            src/balanced.cpp src/live.hpp src/submission.cpp
     VERBATIM)
 add_executable(hw40_p1_submission "${p1_dir}/Solution.cpp")
 
@@ -67,3 +67,7 @@ add_test(NAME protocol COMMAND "${CMAKE_COMMAND}" -E env
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_cli.py"
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_p1.py")
 set_tests_properties(protocol PROPERTIES TIMEOUT 90)
+add_test(NAME transport COMMAND "${CMAKE_COMMAND}" -E env
+    "HW40_BUILD=$<TARGET_FILE_DIR:hw40_p1_submission>"
+    "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_transport.py")
+set_tests_properties(transport PROPERTIES TIMEOUT 20)

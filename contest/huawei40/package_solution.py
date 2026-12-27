@@ -9,9 +9,13 @@ def package(destination: Path, stage="p0"):
     src = Path(__file__).resolve().parent / "src"
     units = ["problem.hpp", "problem.cpp"] + {
         "p0": ["baseline.hpp", "baseline.cpp", "solver.cpp"],
-        "p1": ["balanced.hpp", "balanced.cpp", "live.hpp", "p1.cpp"],
+        "p1-1": ["balanced.hpp", "balanced.cpp", "live.hpp", "submission.cpp"],
     }[stage]
     lines = []
+    if stage == "p1-1":
+        # Some contest builds do not pass an optimization flag.
+        lines.extend(["#if defined(__GNUC__) && !defined(__clang__)",
+                      '#pragma GCC optimize("O3")', "#endif", ""])
     for unit in units:
         for line in (src / unit).read_text(encoding="utf-8").splitlines():
             if line == "#pragma once" or line.startswith('#include "'):
