@@ -1,0 +1,51 @@
+cmake_minimum_required(VERSION 3.16)
+project(Huawei40 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+if(MSVC)
+    add_compile_options(/W4 /utf-8)
+else()
+    add_compile_options(-Wall -Wextra -Wpedantic)
+endif()
+
+add_library(hw40_core src/problem.cpp src/baseline.cpp)
+target_include_directories(hw40_core PUBLIC src)
+add_executable(hw40_solver src/solver.cpp)
+target_link_libraries(hw40_solver PRIVATE hw40_core)
+add_library(hw40_checks src/judge.cpp)
+target_link_libraries(hw40_checks PUBLIC hw40_core)
+add_executable(hw40_judge src/local.cpp)
+target_link_libraries(hw40_judge PRIVATE hw40_checks)
+
+find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+set(solution "${CMAKE_CURRENT_BINARY_DIR}/Solution.cpp")
+set(archive "${CMAKE_CURRENT_BINARY_DIR}/huawei40-p0.zip")
+add_custom_command(OUTPUT "${solution}" "${archive}"
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/package_solution.py"
+            "${CMAKE_CURRENT_BINARY_DIR}"
+    DEPENDS package_solution.py src/problem.hpp src/problem.cpp src/baseline.hpp
+            src/baseline.cpp src/solver.cpp
+    VERBATIM)
+# Build the exact translation unit in the ZIP, without local includes or libraries.
+add_executable(hw40_submission "${solution}")
+
+enable_testing()
+add_executable(hw40_tests tests/test_p0.cpp)
+target_link_libraries(hw40_tests PRIVATE hw40_checks)
+add_test(NAME model COMMAND hw40_tests)
+add_test(NAME pdf_example COMMAND hw40_judge
+    "${CMAKE_CURRENT_SOURCE_DIR}/examples/sample.in"
+    "${CMAKE_CURRENT_SOURCE_DIR}/examples/sample.out")
+set_tests_properties(pdf_example PROPERTIES PASS_REGULAR_EXPRESSION "sum_D=8 max_C=5 max_F=2 V=15")
+add_test(NAME live_sample COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/run.py"
+    "$<TARGET_FILE:hw40_judge>" "${CMAKE_CURRENT_SOURCE_DIR}/examples/sample.in"
+    "$<TARGET_FILE:hw40_submission>")
+set_tests_properties(live_sample PROPERTIES TIMEOUT 15 PASS_REGULAR_EXPRESSION "V_safe=15 score_vs_safe=1")
+add_test(NAME protocol COMMAND "${CMAKE_COMMAND}" -E env
+    "TMPDIR=${CMAKE_CURRENT_BINARY_DIR}"
+    "HW40_BUILD=$<TARGET_FILE_DIR:hw40_solver>" "HW40_ARCHIVE=${CMAKE_CURRENT_BINARY_DIR}"
+    "${Python3_EXECUTABLE}" -B -m pytest -p no:cacheprovider --tb=short -q
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_cli.py")
+set_tests_properties(protocol PROPERTIES TIMEOUT 60)

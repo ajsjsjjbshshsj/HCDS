@@ -1,0 +1,84 @@
+# 华为算法挑战赛第 40 期 · P0
+
+比赛版独立构建，源文件和测试都在本目录。根目录的毕设工程没有新增目标或依赖。当前提供交互程序、两种基线口径、可重放的本地判题器和单文件打包。GPU 和张量均按[题面模型](docs/system_model.md)模拟。
+
+## 在仓库根目录构建
+
+需要 CMake 3.16+、支持 C++17 的编译器、Python 3.10+ 和 pytest。下面的命令使用 Ninja。Python 负责测试、进程管道和打包。比赛源码只依赖 C++ 标准库。
+
+```sh
+cmake -S contest/huawei40 -B build-p0 -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TRY_COMPILE_CONFIGURATION=Release
+cmake --build build-p0 --config Release
+ctest --test-dir build-p0 -C Release --output-on-failure
+```
+
+本机普通 PowerShell 可以先用下面一条命令载入 MSVC 并完成上述操作。
+
+```powershell
+cmd.exe /d /c 'call "C:\Program Files\Microsoft Visual Studio\2022\Preview\VC\Auxiliary\Build\vcvars64.bat" && cmake -S contest/huawei40 -B build-p0 -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TRY_COMPILE_CONFIGURATION=Release && cmake --build build-p0 --config Release && ctest --test-dir build-p0 -C Release --output-on-failure'
+```
+
+构建生成 `build-p0/huawei40-p0.zip`，根目录只有 `Solution.cpp`。可用 `python -m zipfile -l build-p0/huawei40-p0.zip` 检查。打包脚本合并交互程序的源码，CMake 还会将该单文件独立编译成 `hw40_submission`。不上传程序，不生成二进制提交包。平台限制为 60 秒一次、每天最多 15 次。
+
+## 跑一次
+
+以下为 PowerShell 示例。Linux 下去掉 `.exe`，使用 `python3`。在 Windows 多配置构建中可执行文件位于 `build-p0/Release`。
+
+```powershell
+# 重放题面给出的答案
+.\build-p0\hw40_judge.exe contest/huawei40/examples/sample.in contest/huawei40/examples/sample.out
+
+# 真正双向交互，运行提交包中的程序，保存逐轮回答到新文件
+python contest/huawei40/run.py --save build-p0/safe.out build-p0/hw40_judge.exe contest/huawei40/examples/sample.in build-p0/hw40_submission.exe
+
+# 对照逐字版，或把末尾的 --literal 改成 --safe
+python contest/huawei40/run.py build-p0/hw40_judge.exe contest/huawei40/examples/sample.in build-p0/hw40_solver.exe --literal
+
+# 换用本地保存的回答复核
+.\build-p0\hw40_judge.exe contest/huawei40/examples/sample.in build-p0/safe.out
+```
+
+`--save` 路径已存在时拒绝覆盖。也可将最后的参赛程序替换为其他可执行文件和参数。只运行自己信任的本地程序。运行器直接连接两个进程的管道。默认 30 秒墙钟超时用来检测卡死，`--timeout` 放在判题器路径之前。该保护不能复现比赛平台的 CPU 或内存限制。
+
+### 结果与计分口径
+
+样例答案回放预期为
+
+```text
+VALID sum_D=8 max_C=5 max_F=2 V=15
+V_literal=18 score_vs_literal=1.166666667
+V_safe=15 score_vs_safe=1.000000000
+GPU 1 peak_memory=5 peak_concurrency=2
+```
+
+| 参照 | 行为 | 样例自身的 V |
+| --- | --- | ---: |
+| `--literal` | 按题面先接纳，再返还本步完成算子的输入预留 | 18 |
+| `--safe`，默认提交模式 | 先返还本步完成算子的输入预留，再为下一步接纳。全部请求到达后一次提交余下计划 | 15 |
+
+两列相对分数分别用对应参照作为分母，均为本地估计。样例第 2 步 A2 结束，返还一个单位预留。逐字版此轮已经检查过接纳，因此 B1 第 4 步才启动。安全版可在第 3 步启动 B1。样例给的是一份合法答案，题面没有给出官方基线的具体输出。
+
+- [显存刚好占满](examples/tight.in) 时逐字版会错过启动上限。对合法提交显示 `V_literal=NA score_vs_literal=NA`，安全版 V 为 13。若直接运行逐字版，不能补全计划，判为非法。
+- [两卡反例](examples/balance.in) 的两份请求会被基线放在同一张卡上，V 为 13。[手工分卡答案](examples/balance.out) 的 V 为 7，得分约 1.461538462。P0 没有引入负载均衡策略。
+
+## 本地文件和在线协议
+
+- 算例使用题面格式。前两行分别给出 `N K B`、K 个显存容量。后面按时间递增提供 `t 到达数`，每个请求接 `id 算子数 边数`、一行各算子时长和若干行 `u v 张量大小`。文件可以省略空轮，必须包含全部请求。[样例](examples/sample.in) 与题面读入部分一致。
+- `hw40_judge CASE --interact [SAVE]` 逐步发送当前请求，补齐省略的空轮，不提前透露后续请求。标准输出仅用于协议，诊断和结果写到标准错误。不要把稀疏算例直接重定向给参赛程序。
+- 参赛程序每轮先读完输入，再输出一行条数及对应数量的 `id v S k`，换行并刷新。无决策也回复一行 0。完成全部提交后立即退出。回放文件仅含这些逐轮回答，空轮的 0 不可省略。见[题面答案](examples/sample.out)。
+- 判题器先验证可见性、编号、唯一性和启动窗口，随后按计划重建张量与并发事件。越界、冲突、缺失、额外输出等判为 `INVALID score=0`，退出码 1。合法答案退出码 0。算例或工具错误退出码 2。
+
+## 复杂度与时间限制
+
+设算子数为 L、边数为 E、请求数为 N、GPU 数为 K，实际交互轮数为 R。基线使用完成时间堆、按大小排序的等待集合和每卡 FIFO。最小等待请求放不下时，其余等待请求也无法放入。空轮无资源变化时不扫描 GPU。每次接纳或失败重试至多检查 K 张卡，仅到达和释放会触发重试。总时间上界为 O(R + E + L log(L+1) + N log(N+1) + (N+L)K)，空间 O(L+E+N+K)。判题器独立按（时刻，卡号）合并事件，不建立 400 万步乘 64 张卡的数组。
+
+平台给出的限制为每例 CPU 1 秒、内存 2 GB。本地 WSL Ubuntu、GCC 15.2、C++17、`-O2` 实测见[原始 CSV](docs/p0_linux.csv)。六个确定性合成用例各跑一次，计时仅覆盖默认参赛进程。CPU 为用户态与内核态时间之和，单位秒，显示精度 0.01 秒。峰值常驻内存单位 KiB。六个用例均通过合法性检查。长链、宽图、2000 请求、稠密图用例均在 1 秒内，峰值常驻内存最大 14080 KiB。两个第 500000 步才有请求的用例耗时 4.22 和 3.49 秒。最后一个请求到达前必须逐轮交互，管道系统调用占主要时间。实际评测平台的计时口径和环境尚未核实，不能保证通过时限。
+
+在 Linux 仓库根目录复测，使用 Ninja 构建和 GNU time。先确保 `build-p0/recheck.csv` 是新的结果路径。
+
+```sh
+python3 contest/huawei40/tests/stress.py build-p0/stress
+for name in long wide many dense idle late; do
+  python3 contest/huawei40/run.py build-p0/hw40_judge build-p0/stress/$name.in /usr/bin/time -f "$name,%U,%S,%e,%M" -ao build-p0/recheck.csv build-p0/hw40_submission
+done
+```
