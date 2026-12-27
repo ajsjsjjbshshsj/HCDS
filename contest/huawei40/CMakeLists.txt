@@ -91,6 +91,16 @@ add_custom_command(OUTPUT "${wire_dir}/Solution.cpp" "${wire_dir}/huawei40-wire.
     VERBATIM)
 add_executable(hw40_wire_submission "${wire_dir}/Solution.cpp")
 
+set(p4_dir "${CMAKE_CURRENT_BINARY_DIR}/p4-0")
+add_custom_command(OUTPUT "${p4_dir}/Solution.cpp" "${p4_dir}/huawei40-p4-0.zip"
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/package_solution.py"
+            "${p4_dir}" p4-0
+    DEPENDS package_solution.py src/problem.hpp src/balanced.hpp src/balanced.cpp
+            src/path_bound.hpp src/p2.hpp src/p2.cpp src/p3.hpp src/p3.cpp
+            src/p4.hpp src/wire_submission.cpp
+    VERBATIM)
+add_executable(hw40_p4_submission "${p4_dir}/Solution.cpp")
+
 enable_testing()
 add_executable(hw40_p3_tests tests/test_p3.cpp)
 target_link_libraries(hw40_p3_tests PRIVATE hw40_cross hw40_checks)
@@ -124,7 +134,8 @@ add_test(NAME protocol COMMAND "${CMAKE_COMMAND}" -E env
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_p2.py"
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_p3.py"
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_fast.py"
-    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_wire.py")
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_wire.py"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_p4.py")
 set_tests_properties(protocol PROPERTIES TIMEOUT 90)
 add_test(NAME transport COMMAND "${CMAKE_COMMAND}" -E env
     "HW40_BUILD=$<TARGET_FILE_DIR:hw40_p1_submission>"
@@ -147,4 +158,8 @@ foreach(script IN ITEMS transport timeout)
         "HW40_BUILD=$<TARGET_FILE_DIR:hw40_wire_submission>" "HW40_SOLVER=hw40_wire_submission"
         "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_${script}.py")
     set_tests_properties(wire_${script} PROPERTIES TIMEOUT 30)
+    add_test(NAME p4_${script} COMMAND "${CMAKE_COMMAND}" -E env
+        "HW40_BUILD=$<TARGET_FILE_DIR:hw40_p4_submission>" "HW40_SOLVER=hw40_p4_submission"
+        "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_${script}.py")
+    set_tests_properties(p4_${script} PROPERTIES TIMEOUT 30)
 endforeach()

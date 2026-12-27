@@ -108,7 +108,12 @@ struct Snapshot {
             j.path = std::max(j.path, u.path);
             j.area += Cost(k.duration) * (k.input_size + u.output);
             // Unlaunched consumers pin each input on the actual producer.
+#ifdef HW40_P4
+            for (const auto& input : u.inputs) {
+                const int src = input.first, size = input.second;
+#else
             for (auto [src, size] : u.inputs) {
+#endif
                 if (s.device[src]) s.free[s.device[src]] -= size;
             }
         }
@@ -168,6 +173,11 @@ const Rule rules[] = {
 using Ranks = std::vector<Cost>;
 
 struct Placement {
+#ifdef HW40_P4
+    Placement(bool packed = false, int at = 0, bool guarded = false,
+              int credit = 0, int wait = 0)
+        : pack(packed), promote(at), protect(guarded), urgency(credit), wait_target(wait) {}
+#endif
     bool pack;
     int promote = 0; // first start time at which waiting roots jump the queue
     bool protect = false;
@@ -218,7 +228,12 @@ class Simulation {
     }
 
     void release_sources(int x, int dest, std::vector<int>& result) {
+#ifdef HW40_P4
+        for (const auto& input : a_.nodes[x].inputs) {
+            const int src = input.first, size = input.second;
+#else
         for (auto [src, size] : a_.nodes[x].inputs) {
+#endif
             const int g = s_.device[src];
             if (g != dest) result[g] += size;
         }
@@ -248,7 +263,11 @@ class Simulation {
         const int home = stage_ == P3Mode::Leaves && !k.outputs.empty()
                          ? s_.device[a_.jobs[u.id].base + 1] : 0;
         std::fill(local_.begin(), local_.end(), 0);
+#ifdef HW40_P4
+        for (const auto& input : u.inputs) local_[s_.device[input.first]] += input.second;
+#else
         for (auto [src, size] : u.inputs) local_[s_.device[src]] += size;
+#endif
         const int volume = k.input_size + u.output;
         int best = 0;
         for (int g = 1; g < int(s_.free.size()); ++g) {
@@ -430,7 +449,11 @@ void P3::improve(int t, const SearchBudget& budget) {
         const int slots = p_.concurrency * (int(p_.capacity.size()) - 1);
         const int scale = (start.unstarted + slots - 1) / slots;
         const int n = int(start.nodes.size());
+#ifdef HW40_P4
+        const int count = int(sizeof rules / sizeof rules[0]);
+#else
         const int count = int(std::size(rules));
+#endif
         // Large graphs get the bounded list policies first. The additional
         // due-date sweeps and local changes are for small graphs only.
         const int waves = !p_.all_arrived() ? 2 : (n > 3000 ? 1 : 8);

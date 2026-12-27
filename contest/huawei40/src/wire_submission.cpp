@@ -1,4 +1,7 @@
 #include "balanced.hpp"
+#ifdef HW40_P4
+#include "p4.hpp"
+#endif
 
 #include <algorithm>
 #include <cerrno>
@@ -208,7 +211,12 @@ const char* interact() {
         largest = std::max(largest, p.capacity[g]);
     }
     p.requests.reserve(p.count + 1);
+#ifdef HW40_P4
+    P4 scheduler(p);
+    int sent = 0;
+#else
     Balanced scheduler(p);
+#endif
     std::string text;
     int edge_budget = max_edges;
     int previous = -1;
@@ -241,6 +249,11 @@ const char* interact() {
         } else {
             event = scheduler.next_change(t);
         }
+#ifdef HW40_P4
+        sent += int(batch.size());
+        if (sent > p.kernel_count || (p.all_arrived() && sent != p.kernel_count))
+            return "incomplete schedule";
+#endif
         if (!reply(text, batch)) return "reply failed";
         if (p.all_arrived()) return nullptr;
     }

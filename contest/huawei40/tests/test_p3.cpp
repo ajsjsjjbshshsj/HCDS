@@ -1,4 +1,5 @@
 #include "p3.hpp"
+#include "p4.hpp"
 #include "p2.hpp"
 #include "judge.hpp"
 
@@ -90,6 +91,9 @@ void compare(const Problem& p) {
     // A different online prefix cannot be undone at the last arrival.
     const P3Options options(P3Mode::Online, unlimited());
     const auto first = run<P3>(p, options);
+    const auto migrated = run<P4>(p, unlimited());
+    require(migrated.prefix == first.prefix && migrated.tail == first.tail,
+            "P4 changed a P3.4 decision under an identical clock");
     const auto again = run<P3>(p, options);
     require(first.prefix == again.prefix && first.tail == again.tail, "unstable online plan");
     if (p.requests[1].arrival == p.requests.back().arrival) {
@@ -179,6 +183,17 @@ void timeouts() {
     const auto p = parse("3 2 1 4 4  0 1  1 4 4  1 10 10 1  1 2 1  1 3 1  2 4 1  3 4 1"
                          "  3 1  2 3 2  3 2 1  1 2 2  2 3 2"
                          "  7 1  3 3 2  1 4 3  1 2 1  1 3 2");
+    // Stop the migrated engine before any trial, mid-search, or after issuing
+    // cross-card decisions. Each suffix must pass independent replay.
+    for (int ticks : {-1, 0, 1, 10, 100, 500, 1000, 3000, 10000}) {
+        auto cutoff = [ticks]() mutable -> std::clock_t {
+            if (ticks < 0) return -1;
+            if (!ticks) return CLOCKS_PER_SEC;
+            --ticks;
+            return 0;
+        };
+        run<P4>(p, SearchBudget(500, cutoff));
+    }
     for (auto mode : {P3Mode::Dynamic, P3Mode::Online}) {
         int total = 0;
         run<P3>(p, P3Options(mode, SearchBudget(500, [&]() -> std::clock_t {

@@ -1,6 +1,22 @@
-# 华为算法挑战赛第 40 期 · 交互超时排查
+# 华为算法挑战赛第 40 期 · P4.0
 
 比赛版独立构建，根目录的毕设工程没有新增目标或依赖。P1 在 P0 安全版的约束下为整份请求选择 GPU，保留 P0 的两种基线、判题器和原提交包。参见[比赛模型](docs/system_model.md)与 [P1 选卡、计时和反例](docs/p1.md)。
+
+## P4.0 提交包
+
+沿用已通过的 wire 交互入口，接入 P3.4 在线调度核心。复现方法和预算边界见 [P4.0 验证记录](docs/p4.md)。P4.0 尚未在平台验证。
+
+在独立比赛工作树的 MSVC x64 开发终端执行，Linux 改用 `python3` 并去掉 `.exe` 后缀。
+
+```powershell
+cmake -S contest/huawei40 -B build-p40 -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TRY_COMPILE_CONFIGURATION=Release
+cmake --build build-p40 --config Release --parallel 6
+ctest --test-dir build-p40 -C Release --output-on-failure
+python contest/huawei40/run.py build-p40/hw40_judge.exe contest/huawei40/examples/p3/join.in build-p40/hw40_wire_submission.exe
+python contest/huawei40/run.py build-p40/hw40_judge.exe contest/huawei40/examples/p3/join.in build-p40/hw40_p4_submission.exe
+```
+
+[汇合例](examples/p3/join.in) 预期 wire 的 V 为 45，P4.0 拆分两条分支后 V 为 25。待上传文件为 `build-p40/p4-0/huawei40-p4-0.zip`。对照包为 `build-p40/wire/huawei40-wire.zip`，两者均仅含根目录的 `Solution.cpp`。
 
 ## wire 已通过官方评测
 
