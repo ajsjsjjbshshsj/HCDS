@@ -1,5 +1,17 @@
 # 交互超时排查
 
+## 官方通过记录
+
+根据报名阶段的提交结果截图，2026-12-27 21:21:09 提交的 `huawei40-wire.zip` 获得 `success`，得分 **102,439,359**。以此版本作为后续回归对照。官方回执仅显示汇总结果，不能据此推算逐例 CPU 余量。
+
+| 本地核对项 | 值 |
+| --- | --- |
+| 代码提交 | `0ef989713d860694fcb6b0ac81eff8d521e0e0a4` |
+| ZIP SHA-256 | `284bd36c98e893a06bcf96dcd458e5dd2cdd14e91eb1fd7c65a3466fe684ad0b` |
+| 根目录唯一文件 `Solution.cpp` 的 SHA-256 | `999098e6f4db2e417e51bca3b564c0ab65045c0eba66ee27cabd95fdb63e62bf` |
+
+以上校验值来自本地文件。下载包、交付包和 Windows 构建包的 ZIP 完全一致。不同平台重新打包时，优先比对解压后源码的 SHA-256。
+
 ## 证据边界
 
 P1、P2、P3、fast 的平台回执均为 `-1 Run timeout.`。同一提交列表的独立 C++ 对照成功出分。四份 ZIP 与本地存档 SHA-256 一致，根目录均只有 `Solution.cpp`。P1.1 只作本地对照。官方没有给出失败用例、最后收到的时间步、进程退出状态、CPU、墙钟或编译器参数。本地能分别复现提前退出和长时间等待，仍无法把其中一个归因为平台失败。
@@ -58,7 +70,7 @@ taskset -c 0 python3 -B contest/huawei40/tests/measure_timeout.py build-wire bui
 python3 -B contest/huawei40/tests/measure_timeout.py build-wire build-wire/all.csv --compare-wire --focus idle
 ```
 
-进一步定位时优先核对同一失败用例的编译结果、进程退出码或信号、用户态及内核态 CPU、墙钟时间和最后成功交互的 t。若仅有平台汇总，即使兼容包出分，也无法区分究竟是输入范围、退出状态、编译兼容性还是运行环境差异。
+进一步定位时优先核对同一失败用例的编译结果、进程退出码或信号、用户态及内核态 CPU、墙钟时间和最后成功交互的 t。wire 同时改变了输入范围、退出处理和编译兼容性，单次成功无法分离各项影响。
 
 ## fast 历史入口
 
