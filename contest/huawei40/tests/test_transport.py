@@ -6,7 +6,7 @@ import sys
 import time
 import unittest
 
-DEFAULT = "hw40_p1_submission" + (".exe" if os.name == "nt" else "")
+DEFAULT = os.environ.get("HW40_SOLVER", "hw40_p1_submission") + (".exe" if os.name == "nt" else "")
 BINARY = Path(os.environ.get("HW40_BUILD", "build-p1")) / DEFAULT
 HEADER = b"1 1 1\n1\n"
 GRAPH = b"1 2 1\n1 1\n1 2 1\n"
