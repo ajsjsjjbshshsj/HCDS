@@ -28,6 +28,8 @@ def main():
     p.add_argument('csv', type=Path)
     p.add_argument('--p1', type=Path, help='original P1 executable, distinct from P1.1')
     p.add_argument('--peer', type=Path, help='optional external control executable')
+    p.add_argument('--compare-wire', action='store_true',
+                   help='restrict project programs to fast and wire')
     p.add_argument('--focus', nargs='+', default=['old_sample', 'gap', 'idle', 'burst', 'stress_wide',
                                                  'stress_dense', 'stress_many'])
     p.add_argument('--repeats', type=int, default=1)
@@ -36,7 +38,9 @@ def main():
         p.error('use Linux and a positive repeat count')
     commands = {label: args.build / f'hw40_{name}_submission'
                 for label, name in [('fast', 'fast'), ('p1-1', 'p1'), ('p2', 'p2'), ('p3', 'p3')]}
-    if args.p1:
+    if args.compare_wire:
+        commands = {'fast': commands['fast'], 'wire': args.build / 'hw40_wire_submission'}
+    elif args.p1:
         commands['p1'] = args.p1.resolve()
     if args.peer:
         commands['peer'] = args.peer.resolve()
