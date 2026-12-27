@@ -1,0 +1,76 @@
+--- a/Solution.cpp
++++ b/Solution.cpp
+@@ -542,4 +542,2 @@
+-            if (!speculative) {
+-                j.blocks[k.position / Job::width] = j.portion(k.position / Job::width);
+-                while (j.cursor < int(r.safe_order.size()) && j.cells[r.safe_order[j.cursor]].gpu) ++j.cursor;
+-            }
++            j.blocks[k.position / Job::width] = j.portion(k.position / Job::width);
++            while (j.cursor < int(r.safe_order.size()) && j.cells[r.safe_order[j.cursor]].gpu) ++j.cursor;
+@@ -1114,2 +1111,0 @@
+-    bool flowFirst = false;
+-    Cost flowBound = 0;
+@@ -1136 +1131,0 @@
+-        flowBound = 2 * flow + wait;
+@@ -1283,4 +1278,2 @@
+-        const bool complete = sim.simulate(temp, limit);
+-        const Cost rank = flowFirst ? 2 * sim.flow + sim.delay : sim.value();
+-        if (complete && rank < optimum) {
+-            optimum = rank;
++        if (sim.simulate(temp, limit) && sim.value() < optimum) {
++            optimum = sim.value();
+@@ -1305,12 +1298 @@
+-        // Early in a stream, the visible horizon is a poor predictor of the
+-        // final completion time. Keep the exact cost for wide bursts and trees.
+-        if (int(p.requests.size()) - 1 < p.count * 4 / 5 && mix.tree < .5 &&
+-            !mix.skew && mix.width < 3.) {
+-            flowFirst = true;
+-            lower = flowBound;
+-        }
+-        // When memory is scarce, test packing before pure remaining work.
+-        // The initial candidates matter when one arrival can fund only a few trials.
+-        constexpr int normal[] = {0, 1, 2, 3, 11, 4, 5, 6, 7, 8, 9, 16, 12, 13};
+-        constexpr int compactFirst[] = {0, 2, 11, 4, 3, 7, 1, 5, 6, 8, 9, 16, 12, 13};
+-        const int *ids = mix.mem > .48 && !mix.skew && mix.width < 2.8 ? compactFirst : normal;
++        const int ids[] = {0, 1, 2, 3, 11, 4, 5, 6, 7, 8, 9, 16, 12, 13};
+@@ -1437,0 +1420 @@
++
+@@ -1492 +1474,0 @@
+-            ++trials;
+@@ -1498 +1480 @@
+-            Policy pol = r < first && r < 20 ? alternative(r, mix.adapt(base)) : champion;
++            Policy pol = r < 20 ? alternative(r, mix.adapt(base)) : champion;
+@@ -1585,17 +1567 @@
+-    int tuned = 0, pressureStreak = 0;
+-    bool packing = false;
+-    bool shouldPack() {
+-        const int lanes = state.lanes;
+-        if (p.count < 180 || lanes <= 1) return false;
+-        const bool deep = state.waiting >= lanes && state.busy * 3 >= 2 * lanes &&
+-                          state.occupied * 2 > p.total_capacity;
+-        if (!deep && !packing) {
+-            pressureStreak = 0;
+-            return false;
+-        }
+-        const Mix mix(state);
+-        const bool narrow = mix.width < 2.8 && mix.tree < .70 && !mix.skew;
+-        pressureStreak = deep && narrow ? pressureStreak + 1 : 0;
+-        if (!packing) return pressureStreak >= 3;
+-        return narrow && state.waiting * 2 >= lanes && state.occupied * 20 >= 7 * p.total_capacity;
+-    }
++    int tuned = 0;
+@@ -1616,10 +1582 @@
+-            // Enter only on sustained contention. Leave at a lower watermark
+-            // to avoid rebuilding the heaps on every small load fluctuation.
+-            if (fresh) pressureStreak = 0;
+-            const bool wasPacking = packing;
+-            packing = !fresh && shouldPack();
+-            if (packing) {
+-                if (!wasPacking) state.adopt(alternative(2, Policy()));
+-            } else if (wasPacking || fresh || state.rule.guided || visible % 48 < n) {
+-                state.adopt(Mix(state).adapt(state));
+-            }
++            if (fresh || state.rule.guided || visible % 48 < n) state.adopt(Mix(state).adapt(state));
+@@ -1630 +1587 @@
+-            if (!packing && FUSION_LEVEL >= 3 && tick < std::min(.275, double(FUSION_LIMIT)) &&
++            if (FUSION_LEVEL >= 3 && tick < std::min(.275, double(FUSION_LIMIT)) &&

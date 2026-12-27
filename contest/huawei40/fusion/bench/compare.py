@@ -36,7 +36,11 @@ def run_one(folder, judge, solver, case):
     V = independent["V"]
     prefix = sum(int(t) for t in output.splitlines() if " " not in t) - int(
         next(t for t in reversed(output.splitlines()) if " " not in t))
-    return dict(V=V, D=independent["D"], C=independent["C"], F=independent["F"],
+    stages = {}
+    if "prior" in timing and "trace" in timing:
+        stages = dict(prior=timing["prior"], relax=timing.get("relax", timing["trace"]),
+                      trace=timing["trace"])
+    return dict(**stages, V=V, D=independent["D"], C=independent["C"], F=independent["F"],
                 base=base or "", safe=safe, score=max(0, 2-V/base) if base else "",
                 score_safe=max(0, 2-V/safe), cpu_s=timing["cpu_s"],
                 user_s=timing["user_s"], system_s=timing["system_s"],
