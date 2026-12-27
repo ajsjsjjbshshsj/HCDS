@@ -1,6 +1,28 @@
-# 华为算法挑战赛第 40 期 · P2
+# 华为算法挑战赛第 40 期 · P3
 
 比赛版独立构建，根目录的毕设工程没有新增目标或依赖。P1 在 P0 安全版的约束下为整份请求选择 GPU，保留 P0 的两种基线、判题器和原提交包。参见[比赛模型](docs/system_model.md)与 [P1 选卡、计时和反例](docs/p1.md)。
+
+## P3 快速验证
+
+P3 可把同一请求的不同算子分配到不同 GPU。实际显存按张量生命周期记账，只有能排完全部已知请求的完整方案才可替换当前计划。末批前只提交下一步，末批后提交全部剩余启动。实现和实验见 [P3 设计与验证](docs/p3.md)。
+
+在比赛工作树根目录的 MSVC x64 开发终端执行，依赖 CMake、Ninja、Python 3.10+ 和 pytest。Linux 去掉文件名中的 `.exe`，改用 `python3`。
+
+```powershell
+cmake -S contest/huawei40 -B build-p3 -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TRY_COMPILE_CONFIGURATION=Release
+cmake --build build-p3 --config Release --parallel 6
+ctest --test-dir build-p3 -C Release --output-on-failure
+python contest/huawei40/run.py build-p3/hw40_judge.exe contest/huawei40/examples/p3/join.in build-p3/hw40_p2_submission.exe
+python contest/huawei40/run.py build-p3/hw40_judge.exe contest/huawei40/examples/p3/join.in build-p3/hw40_p3_submission.exe
+python contest/huawei40/run.py build-p3/hw40_judge.exe contest/huawei40/examples/p3/copy.in build-p3/hw40_p3.exe --split
+python contest/huawei40/run.py build-p3/hw40_judge.exe contest/huawei40/examples/p3/copy.in build-p3/hw40_p3_submission.exe
+```
+
+正常 CPU 预算下，[汇合例](examples/p3/join.in) 的 P2 和 P3 分别为 V=45、25。[复制例](examples/p3/copy.in) 中保守释放得 V=51，P3 得 `sum_D=16 max_C=14 max_F=1 V=31`。
+
+提交包为 `build-p3/p3/huawei40-p3.zip`，根目录仅有 C++17 单文件 `Solution.cpp`。P2 对照包仍为 `build-p3/p2/huawei40-p2.zip`。本地 `hw40_p3` 提供 `--leaves`、`--split`、`--dynamic`、`--online` 四个累积阶段。提交程序固定采用最后一种。
+
+**时限风险**　1 秒按单例选手进程 CPU 计算。500 ms 软截止仅控制可选计算。在默认 WSL 管道上，50 万空轮的强制收发仍会超时，未做官方平台验证。
 
 ## P2 快速验证
 

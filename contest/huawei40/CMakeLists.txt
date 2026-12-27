@@ -59,7 +59,24 @@ add_custom_command(OUTPUT "${p2_dir}/Solution.cpp" "${p2_dir}/huawei40-p2.zip"
     VERBATIM)
 add_executable(hw40_p2_submission "${p2_dir}/Solution.cpp")
 
+add_library(hw40_cross src/p3.cpp)
+target_link_libraries(hw40_cross PUBLIC hw40_search)
+add_executable(hw40_p3 src/p3_cli.cpp)
+target_link_libraries(hw40_p3 PRIVATE hw40_cross)
+set(p3_dir "${CMAKE_CURRENT_BINARY_DIR}/p3")
+add_custom_command(OUTPUT "${p3_dir}/Solution.cpp" "${p3_dir}/huawei40-p3.zip"
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/package_solution.py"
+            "${p3_dir}" p3
+    DEPENDS package_solution.py src/problem.hpp src/problem.cpp src/balanced.hpp
+            src/balanced.cpp src/live.hpp src/path_bound.hpp src/p2.hpp src/p2.cpp
+            src/p3.hpp src/p3.cpp src/p3_submission.cpp
+    VERBATIM)
+add_executable(hw40_p3_submission "${p3_dir}/Solution.cpp")
+
 enable_testing()
+add_executable(hw40_p3_tests tests/test_p3.cpp)
+target_link_libraries(hw40_p3_tests PRIVATE hw40_cross hw40_checks)
+add_test(NAME p3_model COMMAND hw40_p3_tests)
 add_executable(hw40_bound_tests tests/test_path_bound.cpp)
 target_include_directories(hw40_bound_tests PRIVATE src)
 add_test(NAME path_bound COMMAND hw40_bound_tests)
@@ -86,7 +103,8 @@ add_test(NAME protocol COMMAND "${CMAKE_COMMAND}" -E env
     "${Python3_EXECUTABLE}" -B -m pytest -p no:cacheprovider --tb=short -q
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_cli.py"
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_p1.py"
-    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_p2.py")
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_p2.py"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_p3.py")
 set_tests_properties(protocol PROPERTIES TIMEOUT 90)
 add_test(NAME transport COMMAND "${CMAKE_COMMAND}" -E env
     "HW40_BUILD=$<TARGET_FILE_DIR:hw40_p1_submission>"
@@ -96,3 +114,7 @@ add_test(NAME p2_transport COMMAND "${CMAKE_COMMAND}" -E env
     "HW40_BUILD=$<TARGET_FILE_DIR:hw40_p2_submission>" "HW40_SOLVER=hw40_p2_submission"
     "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_transport.py")
 set_tests_properties(p2_transport PROPERTIES TIMEOUT 20)
+add_test(NAME p3_transport COMMAND "${CMAKE_COMMAND}" -E env
+    "HW40_BUILD=$<TARGET_FILE_DIR:hw40_p3_submission>" "HW40_SOLVER=hw40_p3_submission"
+    "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_transport.py")
+set_tests_properties(p3_transport PROPERTIES TIMEOUT 20)
