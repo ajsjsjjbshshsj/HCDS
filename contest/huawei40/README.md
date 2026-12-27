@@ -1,10 +1,24 @@
-# 华为算法挑战赛第 40 期 · P0
+# 华为算法挑战赛第 40 期 · P1
 
-比赛版独立构建，源文件和测试都在本目录。根目录的毕设工程没有新增目标或依赖。当前提供交互程序、两种基线口径、可重放的本地判题器和单文件打包。GPU 和张量均按[题面模型](docs/system_model.md)模拟。
+比赛版独立构建，根目录的毕设工程没有新增目标或依赖。P1 在 P0 安全版的约束下为整份请求选择 GPU，保留 P0 的两种基线、判题器和原提交包。参见[比赛模型](docs/system_model.md)与 [P1 选卡、计时和反例](docs/p1.md)。
 
-## 在仓库根目录构建
+## P1 快速验证
 
-需要 CMake 3.16+、支持 C++17 的编译器、Python 3.10+ 和 pytest。下面的命令使用 Ninja。Python 负责测试、进程管道和打包。比赛源码只依赖 C++ 标准库。
+在比赛工作树根目录打开 MSVC x64 开发者终端，或用 Windows PowerShell 执行下面第一条命令。需要 Python 3.10+ 和 pytest。
+
+```powershell
+cmd.exe /d /c 'call "C:\Program Files\Microsoft Visual Studio\2022\Preview\VC\Auxiliary\Build\vcvars64.bat" && cmake -S contest/huawei40 -B build-p1 -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TRY_COMPILE_CONFIGURATION=Release && cmake --build build-p1 --config Release && ctest --test-dir build-p1 -C Release --output-on-failure'
+python contest/huawei40/run.py build-p1/hw40_judge.exe contest/huawei40/examples/balance.in build-p1/hw40_p1_submission.exe
+python contest/huawei40/run.py build-p1/hw40_judge.exe contest/huawei40/examples/balance.in build-p1/hw40_submission.exe
+```
+
+同一两卡输入应分别得到 P1 的 V=7 和 P0 的 V=13。提交候选为 `build-p1/p1/huawei40-p1.zip`，根目录仅含 `Solution.cpp`。P0 包仍可在 `build-p1/huawei40-p0.zip` 重新生成，原 `build-p0` 无须重建。P1 的 Linux 版本调用 `read/write`，Windows 使用 `_read/_write`，每轮写完所有字节才继续读取。
+
+**时间风险**　提交前仍需关注长时间无请求的用例。在本机 Linux 默认进程调度下，50 万次管道往返仍超过 1 秒。不要用文件重放、单核诊断或仅用户态时间代替赛台 CPU 结论。
+
+## P0 对照与通用构建
+
+需要 CMake 3.16+、支持 C++17 的编译器、Python 3.10+ 和 pytest。下面的命令使用 Ninja。Python 负责测试、进程管道和打包。P0 提交源码只依赖 C++ 标准库，P1 另用系统管道读写接口。
 
 ```sh
 cmake -S contest/huawei40 -B build-p0 -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TRY_COMPILE_CONFIGURATION=Release
@@ -22,7 +36,7 @@ cmd.exe /d /c 'call "C:\Program Files\Microsoft Visual Studio\2022\Preview\VC\Au
 
 ## 跑一次
 
-以下为 PowerShell 示例。Linux 下去掉 `.exe`，使用 `python3`。在 Windows 多配置构建中可执行文件位于 `build-p0/Release`。
+以下为 P0 的 PowerShell 示例。若使用 P1 的构建目录，把 `build-p0` 换成 `build-p1` 即可使用原基线。Linux 下去掉 `.exe`，使用 `python3`。在 Windows 多配置构建中可执行文件位于构建目录的 `Release` 子目录。
 
 ```powershell
 # 重放题面给出的答案
@@ -54,7 +68,7 @@ GPU 1 peak_memory=5 peak_concurrency=2
 | 参照 | 行为 | 样例自身的 V |
 | --- | --- | ---: |
 | `--literal` | 按题面先接纳，再返还本步完成算子的输入预留 | 18 |
-| `--safe`，默认提交模式 | 先返还本步完成算子的输入预留，再为下一步接纳。全部请求到达后一次提交余下计划 | 15 |
+| `--safe`，P0 默认模式 | 先返还本步完成算子的输入预留，再为下一步接纳。全部请求到达后一次提交余下计划 | 15 |
 
 两列相对分数分别用对应参照作为分母，均为本地估计。样例第 2 步 A2 结束，返还一个单位预留。逐字版此轮已经检查过接纳，因此 B1 第 4 步才启动。安全版可在第 3 步启动 B1。样例给的是一份合法答案，题面没有给出官方基线的具体输出。
 
@@ -68,7 +82,7 @@ GPU 1 peak_memory=5 peak_concurrency=2
 - 参赛程序每轮先读完输入，再输出一行条数及对应数量的 `id v S k`，换行并刷新。无决策也回复一行 0。完成全部提交后立即退出。回放文件仅含这些逐轮回答，空轮的 0 不可省略。见[题面答案](examples/sample.out)。
 - 判题器先验证可见性、编号、唯一性和启动窗口，随后按计划重建张量与并发事件。越界、冲突、缺失、额外输出等判为 `INVALID score=0`，退出码 1。合法答案退出码 0。算例或工具错误退出码 2。
 
-## 复杂度与时间限制
+## P0 复杂度与历史计时
 
 设算子数为 L、边数为 E、请求数为 N、GPU 数为 K，实际交互轮数为 R。基线使用完成时间堆、按大小排序的等待集合和每卡 FIFO。最小等待请求放不下时，其余等待请求也无法放入。空轮无资源变化时不扫描 GPU。每次接纳或失败重试至多检查 K 张卡，仅到达和释放会触发重试。总时间上界为 O(R + E + L log(L+1) + N log(N+1) + (N+L)K)，空间 O(L+E+N+K)。判题器独立按（时刻，卡号）合并事件，不建立 400 万步乘 64 张卡的数组。
 
