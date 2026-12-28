@@ -33,7 +33,7 @@
 
 ## 研究顺序与判断依据
 
-当前工作区已实现 Step 4.1 的静态 FCFS、严格运行时 FCFS 和 Step 4.2 的经典 HEFT。按[项目规划书](project_plan.md)，下一步是 **Step 4.3 复现 CPOP**。下表各项均为后续研究。
+当前工作区已实现静态 FCFS、严格运行时 FCFS、HEFT 和 [CPOP](algorithm_plan.md#step-43-经典-cpop)。CPOP 固定一条路径上的计算位置，可能减少通信，也可能让可在快处理器上执行的任务跟着后继落到慢处理器上。[两任务反例](experiment_plan.md#step-43-基线核验)只检验这种取舍。按[项目规划书](project_plan.md)，下一步是 **Step 4.4**。下表各项均为后续研究。
 
 | 阶段 | 要回答的问题 | 如何判断 |
 |---|---|---|

@@ -2,7 +2,7 @@
 
 写调度器、测试或示例时先查本文件。模型假设见[系统模型](system_model.md)，算法规则见[算法计划](algorithm_plan.md)。公开头文件都在 `cpp/include/hcds/`，命名空间为 `hcds`。时间单位是秒（s），数据量是字节（bytes），带宽是 bytes/s，计算量是 MI，计算能力是 MI/s，内存是十进制 MB（1 MB = 1,000,000 bytes）。
 
-本页列出当前工作区已实现的接口。HEFT 入口见 `hcds/heft_scheduler.h`。CPOP、拓扑无排队对照、Full TCA-HEFT 与 Step 4.5 诊断均在[后续规划](project_plan.md#开发顺序与验收)中。当前没有 CSV 加载器。
+本页列出当前工作区已实现的接口。HEFT 和 CPOP 的入口分别在 `hcds/heft_scheduler.h` 和 `hcds/cpop_scheduler.h`。拓扑无排队对照、Full TCA-HEFT 与 Step 4.5 诊断见[后续规划](project_plan.md#开发顺序与验收)。当前没有 CSV 加载器。
 
 ## 1. 模块怎么串起来
 
@@ -10,18 +10,20 @@
 Dag + ProcessorSet + NetworkTopology
         │
         ├─ 规划：average_* / StaticCommunicationCosts
-        │         compute_upward_ranks → order_by_upward_ranks
+        │         HEFT 使用 compute_upward_ranks → order_by_upward_ranks
+        │         CPOP 计算双向秩，选择一条关键路径并维护就绪堆
         │         IntervalCalendar（每台处理器一份）
         │
         ├─ 静态放置：FcfsScheduler::schedule → SimulationPlan
         │         HeftScheduler::schedule → HeftResult（含 SimulationPlan）
+        │         CpopScheduler::schedule → CpopResult（含 SimulationPlan）
         │
         └─ 评价：Simulator::run(dag, processors, net, plan)
                   StrictFcfsScheduler::run(dag, processors, net)
                   → SimulationResult
 ```
 
-静态 FCFS 产出映射，HEFT 还提供每台处理器的执行顺序。固定计划只约束计算放置和可选的槽序。模拟器根据生产者完成或上一跳到达事件申请链路。严格运行时 FCFS 自己跑完整在线过程，直接返回运行记录。
+静态 FCFS 产出映射，HEFT 和 CPOP 还提供每台处理器的执行顺序。固定计划只约束计算放置和可选的槽序。模拟器根据生产者完成或上一跳到达事件申请链路。严格运行时 FCFS 自己跑完整在线过程，直接返回运行记录。
 
 ## 2. 公共类型与编号
 
@@ -105,7 +107,7 @@ if (!processors.is_memory_feasible(p0, dag.tasks()[1].memory_demand_mb)) {
 
 ## 5. 网络拓扑 · `hcds/network_topology.h`
 
-用途：登记有向网络，按消息大小求静态最短时间路径。规划阶段的 HEFT 静态通信成本不走这条路径；模拟器和严格 FCFS 会走。
+在有向网络中按消息大小求静态最短时间路径。模拟器和严格 FCFS 使用此接口。HEFT 和 CPOP 在规划时使用单独的静态通信参数。
 
 | 接口 | 作用 | 失败时 |
 | --- | --- | --- |
@@ -130,7 +132,7 @@ if (auto route = net.find_route(n0, n1, 100)) {
 
 ## 6. 规划成本 · `hcds/scheduling_cost.h`
 
-HEFT 排序用平均成本，放置时用指定处理器对的静态通信成本。Step 4.3 的 CPOP 计划复用这些估计。评价仍以模拟器为准。
+HEFT 与 CPOP 计算秩时用平均成本，放置时用指定处理器对的静态通信成本。评价仍以模拟器为准。
 
 | 接口 | 作用 | 失败时 |
 | --- | --- | --- |
@@ -174,7 +176,7 @@ for (hcds::TaskId task_id : order) {
 
 ## 8. 计算槽日历 · `hcds/interval_calendar.h`
 
-HEFT 用日历做插入式放置。每台处理器准备一份日历。查询不改日历，选定后再 `insert`。
+HEFT 和 CPOP 用日历做插入式放置。每台处理器准备一份日历。查询不改日历，选定后再 `insert`。
 
 | 接口 | 作用 | 失败时 |
 | --- | --- | --- |
@@ -192,7 +194,7 @@ auto later = calendar.find_earliest(3, 4);       // [15, 19)
 calendar.insert(est, eft);
 ```
 
-规划日历与模拟器的链路预约表相互独立。HEFT 根据插空后的计划起止时间导出槽内执行顺序。
+规划日历与模拟器的链路预约表相互独立。HEFT 和 CPOP 根据插空后的计划起止时间导出槽内执行顺序。
 
 ## 9. 静态 FCFS · `hcds/fcfs_scheduler.h`
 
@@ -322,7 +324,30 @@ const auto result = hcds::Simulator{}.run(
 
 前驱列表需要自己从 `adjacency()` 反转，因为 `Dag` 只保存出边。放置阶段用 `comm.cost`，排序阶段用 `comm.average_cost`。最终 makespan 以 `Simulator` 的结果为准。
 
-## 15. 异常约定
+## 15. 经典 CPOP
+
+使用 [`hcds/cpop_scheduler.h`](../cpp/include/hcds/cpop_scheduler.h)。已有任务图、处理器、静态通信参数和模拟拓扑时，按下例保留规划与重放两份结果。
+
+```cpp
+#include "hcds/cpop_scheduler.h"
+#include "hcds/simulator.h"
+
+const auto planned = hcds::CpopScheduler{}.schedule(dag, processors, comm);
+const auto replay = hcds::Simulator{}.run(dag, processors, net, planned.plan);
+```
+
+| `CpopResult` 字段 | 含义 |
+|---|---|
+| `upward_ranks`、`downward_ranks`、`priorities` | 按任务 ID 索引的向上秩、向下秩与二者之和 |
+| `critical_path`、`critical_processor` | 选中路径的有序任务 ID 和 `std::optional<ProcessorId>`。空图对应空路径和 `std::nullopt` |
+| `scheduling_order`、`plan` | 从就绪堆取出的放置顺序，以及含映射和插空后槽序的 `SimulationPlan` |
+| `start_times`、`finish_times`、`predicted_makespan` | 按任务 ID 索引的预计起止时间和预计工期。重放工期见 `replay.makespan_s` |
+
+`CpopScheduler{}.schedule_with_costs(dag, W, comm)` 接受 `std::vector<std::vector<double>>`，每个任务一行，每个处理器一列。W 的非负有限耗时取代工作量、速度与内存筛选，只用于[静态算例](algorithm_plan.md#论文算例与手算验收)。两个入口使用同一套选路与放置逻辑。
+
+维度或矩阵元素非法抛出 `std::invalid_argument`，有环抛出 `std::runtime_error`，没有可行处理器抛出 `std::domain_error`，时间或秩溢出抛出 `std::overflow_error`。完整例子见 [test_cpop.cpp](../cpp/tests/test_cpop.cpp)。
+
+## 16. 异常约定
 
 | 异常 | 常见原因 |
 | --- | --- |
@@ -334,7 +359,7 @@ const auto result = hcds::Simulator{}.run(
 
 非法输入会立即抛错。调用方应捕获 `std::exception` 并报告 `what()`。
 
-## 16. 头文件一览
+## 17. 头文件一览
 
 | 头文件 | 主要内容 |
 | --- | --- |
@@ -346,6 +371,7 @@ const auto result = hcds::Simulator{}.run(
 | `hcds/task_rank.h` | 向上秩、按秩排序 |
 | `hcds/interval_calendar.h` | 计算槽插空日历 |
 | `hcds/heft_scheduler.h` | 经典 HEFT 放置 |
+| `hcds/cpop_scheduler.h` | 经典 CPOP 规划及原论文矩阵入口 |
 | `hcds/fcfs_scheduler.h` | 静态 FCFS、严格运行时 FCFS |
 | `hcds/simulator.h` | 固定映射模拟器 |
 | `hcds/simulation_types.h` | 计划、任务 / 传输记录、模拟结果 |
