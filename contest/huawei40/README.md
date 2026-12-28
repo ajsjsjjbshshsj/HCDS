@@ -1,4 +1,6 @@
-# 第 40 期比赛调度 · Fusion
+# 第 40 期比赛调度 · Duo FGD
+
+[Duo FGD 的源码、测试、消融及耗时限制](fgd/README.md)基于 [Duo](duo/README.md)。运行 `python3 fgd/package.py build/fgd` 生成 `huawei40-duo-fgd.zip`。50 万轮空交互在默认 WSL 环境仍有超时风险。
 
 [Fusion 提交源码、实测对照与复现说明](fusion/README.md) 位于独立目录。运行 `python contest/huawei40/fusion/package.py build-fusion/fusion` 生成 `huawei40-fusion.zip`。P4.0 和 wire 保持原有构建与打包方式。
 

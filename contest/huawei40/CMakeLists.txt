@@ -185,3 +185,4 @@ foreach(script IN ITEMS transport timeout)
 endforeach()
 
 include(duo/duo.cmake)
+include(fgd/fgd.cmake)
