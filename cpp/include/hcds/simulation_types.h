@@ -8,6 +8,9 @@ namespace hcds {
 
 struct SimulationPlan {
     std::vector<ProcessorId> processor_for_task;
+    // 外层为空时按 (ready_time, TaskId) 派发。否则每台处理器一行，
+    // 只固定该槽的执行次序，启动时间由实际输入到达和槽释放决定。
+    std::vector<std::vector<TaskId>> execution_order{};
 };
 
 enum class TaskState { Waiting, Ready, Running, Completed };

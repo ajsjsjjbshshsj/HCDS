@@ -240,6 +240,11 @@ void instant_transfer_competition() {
     check(x.ready_time_s == 1 && y.ready_time_s == 1 && y.start_time_s == 1 &&
           y.finish_time_s == 3 && x.start_time_s == 3 && x.finish_time_s == 4,
           "A: later round must not displace running task");
+
+    const auto ordered = replay_checked(s, {{0, 1, 2, 2}, {{0}, {1}, {2, 3}}});
+    check(ordered.tasks[2].start_time_s == 1 && ordered.tasks[3].ready_time_s == 1 &&
+              ordered.tasks[3].start_time_s == 2 && ordered.makespan_s == 4,
+          "ordered slot waits for its head across rounds at the same time");
 }
 
 void instant_multihop_at_nonzero_time() {
@@ -291,6 +296,37 @@ void mixed_completions() {
     check(r.tasks[2].ready_time_s == 2 && r.tasks[3].ready_time_s == 2 &&
           r.tasks[2].start_time_s == 2 && r.tasks[3].start_time_s == 3 &&
           r.makespan_s == 5, "D: both completion types precede dispatch");
+}
+
+void ordered_dispatch() {
+    Scenario s({2, 1, 1, 1}, 3);
+    s.net.add_link(0, 1, 1, 0);
+    s.dag.add_dependency(0, 1, 1);
+    const auto r = replay_checked(s, {{0, 1, 1, 2}, {{0}, {1, 2}, {3}}});
+    check(r.tasks[1].ready_time_s == 3 && r.tasks[1].start_time_s == 3 &&
+              r.tasks[2].ready_time_s == 0 && r.tasks[2].start_time_s == 4,
+          "ready follower waits for the local head and retains its true ready time");
+    check(r.tasks[3].start_time_s == 0 && r.makespan_s == 5,
+          "a blocked slot does not block another processor");
+}
+
+void order_validation() {
+    Scenario s({1, 1}, 2);
+    rejects<std::invalid_argument>([&] { s.run({{0, 0}, {{0, 1}}}); }, "missing slot");
+    rejects<std::invalid_argument>([&] { s.run({{0, 0}, {{0}, {}}}); }, "missing task");
+    rejects<std::invalid_argument>([&] { s.run({{0, 0}, {{0, 0}, {}}}); }, "duplicate task");
+    rejects<std::invalid_argument>([&] { s.run({{0, 0}, {{0, 2}, {}}}); }, "unknown task");
+    rejects<std::invalid_argument>([&] { s.run({{0, 1}, {{1}, {0}}}); }, "wrong slot");
+    s.dag.add_dependency(0, 1, 0);
+    rejects<std::invalid_argument>([&] { s.run({{0, 0}, {{1, 0}, {}}}); }, "reversed edge");
+    check(s.run({{0, 0}, {{0, 1}, {}}}).makespan_s == 2, "redundant edge and unused slot");
+
+    // 依赖 0→1、2→3，槽顺序 3→0、1→2，合起来成环。
+    Scenario cycle({0, 0, 0, 0}, 2);
+    cycle.dag.add_dependency(0, 1, 0);
+    cycle.dag.add_dependency(2, 3, 0);
+    rejects<std::invalid_argument>(
+        [&] { cycle.run({{0, 1, 1, 0}, {{3, 0}, {1, 2}}}); }, "cross-slot cycle");
 }
 
 void validation() {
@@ -348,6 +384,8 @@ int main() try {
     instant_multihop_at_nonzero_time();
     zero_compute_cross_processor();
     mixed_completions();
+    ordered_dispatch();
+    order_validation();
     validation();
 } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';
