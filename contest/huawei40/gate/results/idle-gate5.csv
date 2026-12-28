@@ -1,0 +1,2 @@
+tag,mode,trial,seed,n,nodes,last,k,slots,V,D,C,F,cpu_s,user_s,system_s,rss_kib,over_1s,base,safe,score,prefix,remaining,cross,peak_gpu,completed_by_last,V_last_group,second_started,sha256,error
+I-idle500k,gate5,1,0,2,4,500000,1,1,500007,4,500002,1,3.849245,0.218516,3.630729,16256,1,500007,500007,1.0,2,2,0,1,1,5,500001,778c0f0911dbd94eb1b423548362116bf7ae18b84f0d715500556d1d47245543,

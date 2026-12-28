@@ -186,3 +186,4 @@ endforeach()
 
 include(duo/duo.cmake)
 include(fgd/fgd.cmake)
+include(gate/gate.cmake)
