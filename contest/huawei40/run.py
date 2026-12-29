@@ -1,10 +1,28 @@
 """Connect the local C++ judge and an interactive solution using two OS pipes."""
 
 import argparse
+import os
 import subprocess
 import sys
 import tempfile
 import time
+
+
+def measure_solver(solver, deadline, single_cpu):
+    # Reap this PID specifically: RUSAGE_CHILDREN also includes earlier children
+    # of a process that exec'ed the launcher, spoiling the maximum RSS reading.
+    while True:
+        pid, status, usage = os.wait4(solver.pid, os.WNOHANG)
+        if pid:
+            solver.returncode = os.waitstatus_to_exitcode(status)
+            break
+        if time.monotonic() >= deadline:
+            raise subprocess.TimeoutExpired(solver.args, 0)
+        time.sleep(0.005)
+    user, system = usage.ru_utime, usage.ru_stime
+    print(f"solver user_s={user:.6f} system_s={system:.6f} "
+          f"cpu_s={user + system:.6f} rss_kib={usage.ru_maxrss} "
+          f"affinity={'single' if single_cpu else 'inherited'}", file=sys.stderr)
 
 
 def play(args):
@@ -13,6 +31,10 @@ def play(args):
     command = [args.judge, args.case, "--interact"]
     if args.save:
         command.append(args.save)
+    if args.single_cpu:
+        # Optional local diagnostic. Both children inherit the launcher's mask.
+        # The contest solution never sets or observes CPU affinity.
+        os.sched_setaffinity(0, {min(os.sched_getaffinity(0))})
     with tempfile.TemporaryFile() as log:
         judge = subprocess.Popen(
             command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log
@@ -23,7 +45,10 @@ def play(args):
             solver = subprocess.Popen(args.solution, stdin=judge.stdout, stdout=judge.stdin)
             judge.stdout.close()
             judge.stdin.close()
-            solver.wait(timeout=max(0, deadline - time.monotonic()))
+            if args.measure:
+                measure_solver(solver, deadline, args.single_cpu)
+            else:
+                solver.wait(timeout=max(0, deadline - time.monotonic()))
             judge.wait(timeout=max(0, deadline - time.monotonic()))
         finally:
             for proc in (solver, judge):
@@ -44,10 +69,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--timeout", type=float, default=30, help="wall-clock hang guard (s)")
     parser.add_argument("--save", help="new file for replayable replies")
+    parser.add_argument("--measure", action="store_true",
+                        help="Linux: print child CPU and maximum RSS to stderr")
+    parser.add_argument("--single-cpu", action="store_true",
+                        help="Linux diagnostic: launch judge and solver on one allowed CPU")
     parser.add_argument("judge")
     parser.add_argument("case")
     parser.add_argument("solution", nargs=argparse.REMAINDER)
     args = parser.parse_args()
+    if (args.measure or args.single_cpu) and not sys.platform.startswith("linux"):
+        parser.error("--measure and --single-cpu require Linux")
     if not args.solution or args.timeout <= 0:
         parser.error("supply a solution command and a positive timeout")
     try:

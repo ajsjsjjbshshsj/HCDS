@@ -5,10 +5,17 @@ import sys
 import zipfile
 
 
-def package(destination: Path):
+def package(destination: Path, stage="p0"):
     src = Path(__file__).resolve().parent / "src"
-    units = ["problem.hpp", "problem.cpp", "baseline.hpp", "baseline.cpp", "solver.cpp"]
+    units = ["problem.hpp", "problem.cpp"] + {
+        "p0": ["baseline.hpp", "baseline.cpp", "solver.cpp"],
+        "p1-1": ["balanced.hpp", "balanced.cpp", "live.hpp", "submission.cpp"],
+    }[stage]
     lines = []
+    if stage == "p1-1":
+        # Some contest builds do not pass an optimization flag.
+        lines.extend(["#if defined(__GNUC__) && !defined(__clang__)",
+                      '#pragma GCC optimize("O3")', "#endif", ""])
     for unit in units:
         for line in (src / unit).read_text(encoding="utf-8").splitlines():
             if line == "#pragma once" or line.startswith('#include "'):
@@ -18,9 +25,9 @@ def package(destination: Path):
     data = "\n".join(lines).encode("utf-8")
     destination.mkdir(parents=True, exist_ok=True)
     (destination / "Solution.cpp").write_bytes(data)
-    with zipfile.ZipFile(destination / "huawei40-p0.zip", "w") as archive:
+    with zipfile.ZipFile(destination / f"huawei40-{stage}.zip", "w") as archive:
         archive.writestr(zipfile.ZipInfo("Solution.cpp"), data, zipfile.ZIP_DEFLATED)
 
 
 if __name__ == "__main__":
-    package(Path(sys.argv[1]))
+    package(Path(sys.argv[1]), *sys.argv[2:])
