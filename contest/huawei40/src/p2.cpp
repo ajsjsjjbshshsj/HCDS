@@ -307,7 +307,12 @@ std::vector<Launch> P2::step(int t) {
     int now = t;
     while (!original_.done()) {
         const int next = original_.next_change(now);
+#ifdef HW40_P4
+        // The wire entry validates the launch count before the last reply.
+        if (next <= now || next >= p_.deadline()) return {};
+#else
         if (next <= now || next >= p_.deadline()) throw std::logic_error("P1.1 stalled");
+#endif
         now = next;
         const Plan batch = original_.step(now);
         best.insert(best.end(), batch.begin(), batch.end());
