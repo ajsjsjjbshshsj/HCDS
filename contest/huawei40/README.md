@@ -1,4 +1,6 @@
-# 第 40 期比赛调度 · Duo FGD
+# 第 40 期比赛调度 · Duo Gate5
+
+[Duo Gate5 的 35 例复测、P4 与 P5 启用条件和六组消融](gate/README.md)基于 FGD，保留 Duo 的交互和显存安全检查。运行 `python3 gate/package.py --keep-p5 build/gate` 生成 `huawei40-duo-gate5.zip`。默认 WSL 下 50 万拍空交互仍有超时风险。
 
 [Duo FGD 的源码、测试、消融及耗时限制](fgd/README.md)基于 [Duo](duo/README.md)。运行 `python3 fgd/package.py build/fgd` 生成 `huawei40-duo-fgd.zip`。50 万轮空交互在默认 WSL 环境仍有超时风险。
 
