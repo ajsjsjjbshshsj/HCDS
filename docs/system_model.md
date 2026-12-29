@@ -31,6 +31,12 @@ w(i,p) = workload_mi(i) / compute_speed_mi_per_s(p)
 
 每个处理器只有一个计算槽，任务不可抢占。超内存的放置不可行。第一版不建模并行核心、共享缓存或内存带宽。
 
+### 规划阶段的计算槽日历
+
+每台处理器的 [IntervalCalendar](../cpp/src/interval_calendar.cpp) 按起点保存互不重叠的非空区间 [start, finish)。`find_earliest(ready, duration)` 只查询，要求起点不早于 ready，且计算槽空闲、连续空隙足够。结束时刻可以等于下一段的起点。零时长计算也要等槽空闲，连续相接的忙区间之间没有空闲时刻。`insert` 只提交选中区间，空区间不写入。规划日历不改变模拟器的派发顺序。
+
+例如已占用 [0,2)、[6,9)、[12,15)，3 s 就绪的任务若需 3 s，可放入 [3,6)。若需 4 s，两个空隙都不够，最早为 [15,19)。有 K 段预约且定位后扫描 M 段时，查询耗时 O(log(K+1) + M)，插入耗时 O(log(K+1))，存储空间 O(K)。
+
 ### 规划阶段的平均通信成本
 
 对正数据量依赖，[`average_communication_cost`](../cpp/src/scheduling_cost.cpp) 使用 [HEFT 原文公式 (3)](https://disco.ethz.ch/courses/fs14/seminar/paper/Jochen/4.pdf#page=3) 估计排序所需的静态通信成本（秒）。

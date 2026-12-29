@@ -15,4 +15,11 @@ std::vector<double> compute_upward_ranks(
     const ProcessorSet& processors,
     const StaticCommunicationCosts& communication);
 
+// 按向上秩降序排列任务。ranks 按下标 TaskId 给出，长度须等于任务数。
+// 秩须有限、非负且前驱秩不低于后继秩。同秩保持拓扑序。
+// 有环抛 std::runtime_error，长度或秩非法抛 std::invalid_argument。
+std::vector<TaskId> order_by_upward_ranks(
+    const Dag& dag,
+    const std::vector<double>& ranks);
+
 }  // namespace hcds

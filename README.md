@@ -4,7 +4,7 @@
 
 **Step 1** 已实现任务 DAG、输入检查、环检测和拓扑排序。**Step 2** 已实现处理器内存检查、理论执行时间和有向网络的静态最短时间路由。**Step 3** 可模拟固定映射下的计算、逐跳传输与资源竞争。**Step 4.1** 支持静态 FCFS 和严格运行时 FCFS。所有时间都是模型值。HEFT、CPOP、TCA-HEFT 和 CSV 加载器尚未实现。
 
-**[项目规划书](docs/project_plan.md)**　Step 4.2 已实现[平均计算成本与静态通信成本](cpp/src/scheduling_cost.cpp)和[向上秩](cpp/src/task_rank.cpp)。调用方提供[有向带宽矩阵和发送端启动时间](docs/system_model.md#规划阶段的平均通信成本)。接下来实现 HEFT 排序与放置。主线研究减少关键通信造成的汇合等待能否缩短模拟 makespan。辅助研究检验安全剪枝能否保持同一调度结果并减少宿主机决策耗时。
+**[项目规划书](docs/project_plan.md)**　Step 4.2 已实现[平均计算成本与静态通信成本](cpp/src/scheduling_cost.cpp)、[向上秩与按秩排序](cpp/src/task_rank.cpp)。调用方提供[有向带宽矩阵和发送端启动时间](docs/system_model.md#规划阶段的平均通信成本)。接下来实现 HEFT 插空放置。主线研究减少关键通信造成的汇合等待能否缩短模拟 makespan。辅助研究检验安全剪枝能否保持同一调度结果并减少宿主机决策耗时。
 
 ## 先跑一次
 
@@ -32,7 +32,9 @@ ctest --test-dir build -C Release --output-on-failure
 
 Linux/macOS 下运行 `./build/hcds`。使用 Visual Studio 多配置生成器时，配置改用 `cmake -S . -B build-vs`，构建与测试也用 `build-vs`，运行 `.\build-vs\Release\hcds.exe`。不同生成器使用不同构建目录。CMake 3.16–3.19 可在构建目录内执行 `ctest -C Release --output-on-failure`。
 
-预期 CTest 共 13 项通过。用 `ctest --test-dir build -C Release -R task_rank -V` 查看[菱形图向上秩示例](cpp/tests/test_task_rank.cpp)，预期输出 `Upward ranks: 43 31 28 8`。
+预期 CTest 共 14 项通过。用 `ctest --test-dir build -C Release -R interval_calendar -V` 查看[处理器插空示例](cpp/tests/test_interval_calendar.cpp)，预期输出 `Earliest slot: [15, 19)`。
+
+用 `ctest --test-dir build -C Release -R task_rank -V` 查看[菱形图向上秩示例](cpp/tests/test_task_rank.cpp)，预期输出 `Upward ranks: 43 31 28 8` 与 `Upward rank order: 0 1 2 3`。
 
 用 `ctest --test-dir build -C Release -R scheduling_cost -V` 可单独查看[平均成本示例](cpp/tests/test_scheduling_cost.cpp)，预期输出 `Average computation cost: 9 s` 与 `Average communication cost: 2.5 s`。原有 hcds 示例输出如下。
 
