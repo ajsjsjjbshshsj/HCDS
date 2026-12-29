@@ -25,6 +25,8 @@ add_library(hcds_core
     cpp/src/scheduling_cost.cpp
     cpp/src/task_rank.cpp
     cpp/src/interval_calendar.cpp
+    cpp/src/heft_scheduler.cpp
+    cpp/src/cpop_scheduler.cpp
 )
 target_include_directories(hcds_core PUBLIC cpp/include)
 
@@ -50,7 +52,7 @@ target_link_libraries(simulation_demo PRIVATE hcds_core)
 add_test(NAME simulation_demo COMMAND simulation_demo)
 
 foreach(suite IN ITEMS event_queue link_reservation simulation_runtime simulator fcfs strict_fcfs
-                       scheduling_cost task_rank interval_calendar)
+                       scheduling_cost task_rank interval_calendar heft cpop)
     add_executable(hcds_${suite}_tests cpp/tests/test_${suite}.cpp)
     target_link_libraries(hcds_${suite}_tests PRIVATE hcds_core)
     add_test(NAME ${suite} COMMAND hcds_${suite}_tests)
