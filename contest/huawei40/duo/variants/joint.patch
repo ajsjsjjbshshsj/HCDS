@@ -1,0 +1,12 @@
+--- a/Solution.cpp
++++ b/Solution.cpp
+@@ -679 +679,2 @@
+-            z.area = .44;
++            z.area = skew ? .44 : .22;
++            if (!skew) z.start = 1.03;
+@@ -681 +682 @@
+-            z.cap = 1.36;
++            z.cap = skew ? 1.36 : 1.38;
+@@ -692 +693 @@
+-        if (load < 1.3) {
++        if (load < 1.3 && mem <= .48) {

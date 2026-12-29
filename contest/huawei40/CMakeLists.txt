@@ -183,3 +183,5 @@ foreach(script IN ITEMS transport timeout)
         "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_${script}.py")
     set_tests_properties(fusion_${script} PROPERTIES TIMEOUT 30)
 endforeach()
+
+include(duo/duo.cmake)
