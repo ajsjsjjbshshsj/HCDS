@@ -1,6 +1,36 @@
-# 华为算法挑战赛第 40 期 · P3
+# 华为算法挑战赛第 40 期 · 交互超时排查
 
 比赛版独立构建，根目录的毕设工程没有新增目标或依赖。P1 在 P0 安全版的约束下为整份请求选择 GPU，保留 P0 的两种基线、判题器和原提交包。参见[比赛模型](docs/system_model.md)与 [P1 选卡、计时和反例](docs/p1.md)。
+
+## wire 已通过官方评测
+
+报名阶段的 `huawei40-wire.zip` 获得 `success`，得分 **102,439,359**。将提交 `0ef9897` 的 wire 保留为已通过的对照版本。它沿用 fast 的无搜索调度器，调整了输入处理和退出逻辑。P1、P2、P3、fast 的历史回执均为 `-1 Run timeout.`，触发原因仍未确定。版本校验值和实验见[超时排查](docs/timeout.md)。
+
+在比赛工作树的 MSVC x64 开发终端运行，Linux 改用 `python3` 并去掉 `.exe` 后缀。
+
+```powershell
+cmake -S contest/huawei40 -B build-wire -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TRY_COMPILE_CONFIGURATION=Release
+cmake --build build-wire --config Release --parallel 6
+ctest --test-dir build-wire -C Release --output-on-failure
+python contest/huawei40/run.py build-wire/hw40_judge.exe contest/huawei40/examples/sample.in build-wire/hw40_wire_submission.exe
+```
+
+样例首行应为 `VALID sum_D=8 max_C=5 max_F=2 V=15`。生成 `build-wire/wire/huawei40-wire.zip`，内含根目录单文件 `Solution.cpp`。对照包仍在 `build-wire/fast/`。不要用超题面的诊断输入计分。
+
+## fast 历史对照
+
+P1、P2、P3 均有平台 `-1 Run timeout.` 记录。当前优先验证启动、逐轮收发和退出。详见[对照实验](docs/timeout.md)。`fast` 单独使用不做试排的 P1.1 调度器，读写缓冲放在堆上，空轮一次输出，所有请求到达后一次发完后缀。旧提交入口和判题规则不变。没有证据表明平台使用极小的栈或特殊分隔符，默认 WSL 的 50 万空轮仍有超时风险。
+
+在比赛工作树的 MSVC x64 开发终端执行，Linux 改用 `python3` 和无 `.exe` 后缀的程序。
+
+```powershell
+cmake -S contest/huawei40 -B build-fast -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TRY_COMPILE_CONFIGURATION=Release
+cmake --build build-fast --config Release --parallel 6
+ctest --test-dir build-fast -C Release --output-on-failure
+python contest/huawei40/run.py build-fast/hw40_judge.exe contest/huawei40/examples/sample.in build-fast/hw40_fast_submission.exe
+```
+
+预期首行是 `VALID sum_D=8 max_C=5 max_F=2 V=15`。历史包为 `build-fast/fast/huawei40-fast.zip`，根目录只有 `Solution.cpp`。工程仍用 C++17，单文件另测 C++11。此包用于查超时，不包含 P2 和 P3 的搜索。
 
 ## P3 快速验证
 

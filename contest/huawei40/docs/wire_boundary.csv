@@ -1,0 +1,76 @@
+case,target,exit,count,diagnostic
+sample,huawei40-p1,0,2,
+sample,huawei40-p2,0,2,
+sample,huawei40-p3,0,2,
+sample,hw40_fast_submission,0,2,
+sample,hw40_wire_submission,0,2,
+exact,huawei40-p1,0,400,
+exact,huawei40-p2,0,400,
+exact,huawei40-p3,0,400,
+exact,hw40_fast_submission,0,400,
+exact,hw40_wire_submission,0,400,
+duration,huawei40-p1,1,,hw40_p1: missing or out-of-range duration
+duration,huawei40-p2,1,,hw40: missing or out-of-range duration
+duration,huawei40-p3,1,,hw40: missing or out-of-range duration
+duration,hw40_fast_submission,1,,hw40: integer above limit
+duration,hw40_wire_submission,0,2,
+capacity,huawei40-p1,1,,hw40_p1: missing or out-of-range GPU capacity
+capacity,huawei40-p2,1,,hw40: missing or out-of-range GPU capacity
+capacity,huawei40-p3,1,,hw40: missing or out-of-range GPU capacity
+capacity,hw40_fast_submission,1,,hw40: integer above limit
+capacity,hw40_wire_submission,0,2,
+concurrency,huawei40-p1,1,,hw40_p1: missing or out-of-range B
+concurrency,huawei40-p2,1,,hw40: missing or out-of-range B
+concurrency,huawei40-p3,1,,hw40: missing or out-of-range B
+concurrency,hw40_fast_submission,1,,hw40: integer above limit
+concurrency,hw40_wire_submission,0,2,
+order,huawei40-p1,1,,hw40_p1: GPU capacities must be non-increasing
+order,huawei40-p2,1,,hw40: GPU capacities must be non-increasing
+order,huawei40-p3,1,,hw40: GPU capacities must be non-increasing
+order,hw40_fast_submission,1,,hw40: integer above limit
+order,hw40_wire_submission,0,2,
+tensor,huawei40-p1,1,,hw40_p1: missing or out-of-range tensor size
+tensor,huawei40-p2,1,,hw40: missing or out-of-range tensor size
+tensor,huawei40-p3,1,,hw40: missing or out-of-range tensor size
+tensor,hw40_fast_submission,1,,hw40: integer above limit
+tensor,hw40_wire_submission,0,2,
+nodes,huawei40-p1,1,,hw40_p1: missing or out-of-range kernel count
+nodes,huawei40-p2,1,,hw40: missing or out-of-range kernel count
+nodes,huawei40-p3,1,,hw40: missing or out-of-range kernel count
+nodes,hw40_fast_submission,1,,hw40: integer above limit
+nodes,hw40_wire_submission,0,501,
+edges,huawei40-p1,1,,hw40_p1: missing or out-of-range edge count
+edges,huawei40-p2,1,,hw40: missing or out-of-range edge count
+edges,huawei40-p3,1,,hw40: missing or out-of-range edge count
+edges,hw40_fast_submission,1,,hw40: integer above limit
+edges,hw40_wire_submission,0,46,
+time,huawei40-p1,1,,hw40_p1: missing or out-of-range consecutive round number
+time,huawei40-p2,1,,hw40: bad timestamp
+time,huawei40-p3,1,,hw40: bad timestamp
+time,hw40_fast_submission,1,,hw40: integer above limit
+time,hw40_wire_submission,0,2,
+total,huawei40-p1,1,,hw40_p1: t_max exceeds 4000000
+total,huawei40-p2,1,,hw40: t_max exceeds 4000000
+total,huawei40-p3,1,,hw40: t_max exceeds 4000000
+total,hw40_fast_submission,1,,hw40: bad deadline
+total,hw40_wire_submission,0,401,
+peak,huawei40-p1,1,,hw40_p1: request tensor sum exceeds M1
+peak,huawei40-p2,1,,hw40: request tensor sum exceeds M1
+peak,huawei40-p3,1,,hw40: request tensor sum exceeds M1
+peak,hw40_fast_submission,1,,hw40: oversized graph
+peak,hw40_wire_submission,0,4,
+empty,huawei40-p1,1,,hw40_p1: missing or out-of-range N
+empty,huawei40-p2,1,,hw40: missing or out-of-range N
+empty,huawei40-p3,1,,hw40: missing or out-of-range N
+empty,hw40_fast_submission,1,,hw40: expected decimal input
+empty,hw40_wire_submission,0,,
+sentinel,huawei40-p1,1,,hw40_p1: missing or out-of-range consecutive round number
+sentinel,huawei40-p2,1,,hw40: expected increasing time
+sentinel,huawei40-p3,1,,hw40: expected increasing time
+sentinel,hw40_fast_submission,1,,hw40: expected decimal input
+sentinel,hw40_wire_submission,0,,
+zero,huawei40-p1,1,,hw40_p1: missing or out-of-range N
+zero,huawei40-p2,1,,hw40: missing or out-of-range N
+zero,huawei40-p3,1,,hw40: missing or out-of-range N
+zero,hw40_fast_submission,1,,hw40: invalid field
+zero,hw40_wire_submission,0,,

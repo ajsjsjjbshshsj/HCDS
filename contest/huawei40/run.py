@@ -8,7 +8,7 @@ import tempfile
 import time
 
 
-def measure_solver(solver, deadline, single_cpu):
+def measure_solver(solver, deadline, single_cpu, profile_start=None):
     # Reap this PID specifically: RUSAGE_CHILDREN also includes earlier children
     # of a process that exec'ed the launcher, spoiling the maximum RSS reading.
     while True:
@@ -20,6 +20,9 @@ def measure_solver(solver, deadline, single_cpu):
             raise subprocess.TimeoutExpired(solver.args, 0)
         time.sleep(0.005)
     user, system = usage.ru_utime, usage.ru_stime
+    if profile_start is not None:
+        print(f"wall_s={time.monotonic() - profile_start:.6f} "
+              f"voluntary={usage.ru_nvcsw} involuntary={usage.ru_nivcsw}", file=sys.stderr)
     print(f"solver user_s={user:.6f} system_s={system:.6f} "
           f"cpu_s={user + system:.6f} rss_kib={usage.ru_maxrss} "
           f"affinity={'single' if single_cpu else 'inherited'}", file=sys.stderr)
@@ -41,12 +44,13 @@ def play(args):
         )
         solver = None
         try:
-            deadline = time.monotonic() + args.timeout
+            start = time.monotonic()
+            deadline = start + args.timeout
             solver = subprocess.Popen(args.solution, stdin=judge.stdout, stdout=judge.stdin)
             judge.stdout.close()
             judge.stdin.close()
             if args.measure:
-                measure_solver(solver, deadline, args.single_cpu)
+                measure_solver(solver, deadline, args.single_cpu, start if args.profile else None)
             else:
                 solver.wait(timeout=max(0, deadline - time.monotonic()))
             judge.wait(timeout=max(0, deadline - time.monotonic()))
@@ -71,12 +75,16 @@ def main():
     parser.add_argument("--save", help="new file for replayable replies")
     parser.add_argument("--measure", action="store_true",
                         help="Linux: print child CPU and maximum RSS to stderr")
+    parser.add_argument("--profile", action="store_true",
+                        help="also include elapsed seconds and solver context switches in --measure")
     parser.add_argument("--single-cpu", action="store_true",
                         help="Linux diagnostic: launch judge and solver on one allowed CPU")
     parser.add_argument("judge")
     parser.add_argument("case")
     parser.add_argument("solution", nargs=argparse.REMAINDER)
     args = parser.parse_args()
+    if args.profile and not args.measure:
+        parser.error("--profile requires --measure")
     if (args.measure or args.single_cpu) and not sys.platform.startswith("linux"):
         parser.error("--measure and --single-cpu require Linux")
     if not args.solution or args.timeout <= 0:

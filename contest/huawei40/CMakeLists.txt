@@ -73,6 +73,24 @@ add_custom_command(OUTPUT "${p3_dir}/Solution.cpp" "${p3_dir}/huawei40-p3.zip"
     VERBATIM)
 add_executable(hw40_p3_submission "${p3_dir}/Solution.cpp")
 
+set(fast_dir "${CMAKE_CURRENT_BINARY_DIR}/fast")
+add_custom_command(OUTPUT "${fast_dir}/Solution.cpp" "${fast_dir}/huawei40-fast.zip"
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/package_solution.py"
+            "${fast_dir}" fast
+    DEPENDS package_solution.py src/problem.hpp src/balanced.hpp src/balanced.cpp
+            src/fast_submission.cpp
+    VERBATIM)
+add_executable(hw40_fast_submission "${fast_dir}/Solution.cpp")
+
+set(wire_dir "${CMAKE_CURRENT_BINARY_DIR}/wire")
+add_custom_command(OUTPUT "${wire_dir}/Solution.cpp" "${wire_dir}/huawei40-wire.zip"
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/package_solution.py"
+            "${wire_dir}" wire
+    DEPENDS package_solution.py src/problem.hpp src/balanced.hpp src/balanced.cpp
+            src/wire_submission.cpp
+    VERBATIM)
+add_executable(hw40_wire_submission "${wire_dir}/Solution.cpp")
+
 enable_testing()
 add_executable(hw40_p3_tests tests/test_p3.cpp)
 target_link_libraries(hw40_p3_tests PRIVATE hw40_cross hw40_checks)
@@ -104,7 +122,9 @@ add_test(NAME protocol COMMAND "${CMAKE_COMMAND}" -E env
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_cli.py"
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_p1.py"
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_p2.py"
-    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_p3.py")
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_p3.py"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_fast.py"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_wire.py")
 set_tests_properties(protocol PROPERTIES TIMEOUT 90)
 add_test(NAME transport COMMAND "${CMAKE_COMMAND}" -E env
     "HW40_BUILD=$<TARGET_FILE_DIR:hw40_p1_submission>"
@@ -118,3 +138,13 @@ add_test(NAME p3_transport COMMAND "${CMAKE_COMMAND}" -E env
     "HW40_BUILD=$<TARGET_FILE_DIR:hw40_p3_submission>" "HW40_SOLVER=hw40_p3_submission"
     "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_transport.py")
 set_tests_properties(p3_transport PROPERTIES TIMEOUT 20)
+foreach(script IN ITEMS transport timeout)
+    add_test(NAME fast_${script} COMMAND "${CMAKE_COMMAND}" -E env
+        "HW40_BUILD=$<TARGET_FILE_DIR:hw40_fast_submission>" "HW40_SOLVER=hw40_fast_submission"
+        "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_${script}.py")
+    set_tests_properties(fast_${script} PROPERTIES TIMEOUT 30)
+    add_test(NAME wire_${script} COMMAND "${CMAKE_COMMAND}" -E env
+        "HW40_BUILD=$<TARGET_FILE_DIR:hw40_wire_submission>" "HW40_SOLVER=hw40_wire_submission"
+        "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_${script}.py")
+    set_tests_properties(wire_${script} PROPERTIES TIMEOUT 30)
+endforeach()
