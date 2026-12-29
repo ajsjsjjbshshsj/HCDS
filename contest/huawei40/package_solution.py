@@ -12,9 +12,11 @@ def package(destination: Path, stage="p0"):
         "p1-1": ["balanced.hpp", "balanced.cpp", "live.hpp", "submission.cpp"],
         "p2": ["balanced.hpp", "balanced.cpp", "live.hpp", "path_bound.hpp",
                "p2.hpp", "p2.cpp", "p2_submission.cpp"],
+        "p3": ["balanced.hpp", "balanced.cpp", "live.hpp", "path_bound.hpp",
+               "p2.hpp", "p2.cpp", "p3.hpp", "p3.cpp", "p3_submission.cpp"],
     }[stage]
     lines = []
-    if stage in ("p1-1", "p2"):
+    if stage in ("p1-1", "p2", "p3"):
         # Some contest builds do not pass an optimization flag.
         lines.extend(["#if defined(__GNUC__) && !defined(__clang__)",
                       '#pragma GCC optimize("O3")', "#endif", ""])
