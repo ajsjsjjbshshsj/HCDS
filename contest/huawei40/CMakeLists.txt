@@ -186,3 +186,4 @@ endforeach()
 
 include(duo/duo.cmake)
 include(nova/nova.cmake)
+include(duo_plus/duo_plus.cmake)
