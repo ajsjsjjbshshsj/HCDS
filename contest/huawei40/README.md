@@ -1,10 +1,12 @@
-# 华为算法挑战赛第 40 期 · P4.0
+# 第 40 期比赛调度 · Fusion
+
+[Fusion 提交源码、实测对照与复现说明](fusion/README.md) 位于独立目录。运行 `python contest/huawei40/fusion/package.py build-fusion/fusion` 生成 `huawei40-fusion.zip`。P4.0 和 wire 保持原有构建与打包方式。
 
 比赛版独立构建，根目录的毕设工程没有新增目标或依赖。P1 在 P0 安全版的约束下为整份请求选择 GPU，保留 P0 的两种基线、判题器和原提交包。参见[比赛模型](docs/system_model.md)与 [P1 选卡、计时和反例](docs/p1.md)。
 
 ## P4.0 提交包
 
-沿用已通过的 wire 交互入口，接入 P3.4 在线调度核心。复现方法和预算边界见 [P4.0 验证记录](docs/p4.md)。P4.0 尚未在平台验证。
+沿用已通过的 wire 交互入口，接入 P3.4 在线调度核心。复现方法和预算边界见 [P4.0 验证记录](docs/p4.md)。P4.0 已在平台通过，用户截图记录为 103,187,539 分。
 
 在独立比赛工作树的 MSVC x64 开发终端执行，Linux 改用 `python3` 并去掉 `.exe` 后缀。
 
