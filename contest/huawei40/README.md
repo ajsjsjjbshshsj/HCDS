@@ -1,6 +1,26 @@
-# 华为算法挑战赛第 40 期 · P1.1
+# 华为算法挑战赛第 40 期 · P2
 
 比赛版独立构建，根目录的毕设工程没有新增目标或依赖。P1 在 P0 安全版的约束下为整份请求选择 GPU，保留 P0 的两种基线、判题器和原提交包。参见[比赛模型](docs/system_model.md)与 [P1 选卡、计时和反例](docs/p1.md)。
+
+## P2 快速验证
+
+P2 保留 P1.1 的多卡放置和逐轮接口。请求全部到达后先生成 P1.1 完整答案，再在 CPU 软预算内试排两级优先队列和路径预留等候选。仅选择完整 V 更低的方案。详见 [P2 设计、消融和时限](docs/p2.md)。
+
+在比赛工作树根目录的 MSVC x64 开发终端执行，需 CMake、Ninja、Python 3.10+ 和 pytest。Linux 改用 `python3`，去掉可执行文件的 `.exe`。
+
+```powershell
+cmake -S contest/huawei40 -B build-p2 -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TRY_COMPILE_CONFIGURATION=Release
+cmake --build build-p2 --config Release --parallel 6
+ctest --test-dir build-p2 -C Release --output-on-failure
+python contest/huawei40/run.py build-p2/hw40_judge.exe contest/huawei40/examples/p2/priority.in build-p2/hw40_p1_submission.exe
+python contest/huawei40/run.py build-p2/hw40_judge.exe contest/huawei40/examples/p2/priority.in build-p2/hw40_p2_submission.exe
+```
+
+[两条不同长度的链](examples/p2/priority.in)上，P1.1 得到 `sum_D=23 max_C=12 max_F=10 V=45`。正常预算下 P2 得到 `sum_D=14 max_C=12 max_F=3 V=29`。
+
+- 提交候选为 `build-p2/p2/huawei40-p2.zip`，根目录只有 `Solution.cpp`。命令行参数仅供本地 `hw40_p2` 使用。
+- 保留 `build-p2/p1-1/huawei40-p1-1.zip` 和 `build-p2/huawei40-p0.zip` 作对照。
+- CPU 预算只限制可选搜索。50 万轮交互仍有超过 1 秒的风险。不要用离线重放时间推断平台成绩。
 
 ## P1.1 快速验证
 
