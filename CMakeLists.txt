@@ -27,6 +27,7 @@ add_library(hcds_core
     cpp/src/interval_calendar.cpp
     cpp/src/heft_scheduler.cpp
     cpp/src/cpop_scheduler.cpp
+    cpp/src/tca_heft_scheduler.cpp
 )
 target_include_directories(hcds_core PUBLIC cpp/include)
 
@@ -51,8 +52,15 @@ add_executable(simulation_demo examples/simulation_demo.cpp)
 target_link_libraries(simulation_demo PRIVATE hcds_core)
 add_test(NAME simulation_demo COMMAND simulation_demo)
 
+add_executable(tca_heft_demo examples/tca_heft_demo.cpp)
+target_link_libraries(tca_heft_demo PRIVATE hcds_core)
+add_test(NAME tca_heft_demo COMMAND tca_heft_demo)
+set_tests_properties(tca_heft_demo PROPERTIES
+    PASS_REGULAR_EXPRESSION "full,replay,task,4,3,1,,,,,,,6,16,17,10")
+
 foreach(suite IN ITEMS event_queue link_reservation simulation_runtime simulator fcfs strict_fcfs
-                       scheduling_cost task_rank interval_calendar heft cpop)
+                       scheduling_cost task_rank interval_calendar heft cpop tca_heft
+                       tca_differential)
     add_executable(hcds_${suite}_tests cpp/tests/test_${suite}.cpp)
     target_link_libraries(hcds_${suite}_tests PRIVATE hcds_core)
     add_test(NAME ${suite} COMMAND hcds_${suite}_tests)

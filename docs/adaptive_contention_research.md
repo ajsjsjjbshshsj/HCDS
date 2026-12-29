@@ -15,7 +15,7 @@
 | 已核对材料 | 已有机制 | 对 HCDS 的含义 |
 |---|---|---|
 | Topcuoglu 等，2002，[HEFT 和 CPOP 原文](https://disco.ethz.ch/courses/fs14/seminar/paper/Jochen/4.pdf)，§2、§4 | 假设处理器间通信无竞争，HEFT 使用向上秩和插入式最早完成时间选择 | HEFT 已考虑通信耗时。要隔离排队估计的贡献，应另设保留路径服务时间的对照。 |
-| Sinnen 与 Sousa，2004，[出版页](https://www.sciencedirect.com/science/article/pii/S0167819103001716)及[全文](https://www.academia.edu/13409154/List_scheduling_extension_for_contention_awareness_and_evaluation_of_node_priorities_for_heterogeneous_cluster_architectures)，§3.1–3.3 | 为各处理器临时安排入边通信，选择最早完成者并提交对应预约 | 与现有 TCA-HEFT 草案最接近。若采用项目逐跳存储转发模型，应声明为模型适配，原文的跨跳时间约束不同。 |
+| Sinnen 与 Sousa，2004，[出版页](https://www.sciencedirect.com/science/article/abs/pii/S0167819103001716)及[全文](https://www.academia.edu/13409154/List_scheduling_extension_for_contention_awareness_and_evaluation_of_node_priorities_for_heterogeneous_cluster_architectures)，§3.1–3.3 | 为各处理器临时安排入边通信，选择最早完成者并提交对应预约 | Step 4.4 的 Full 是该思路在 HCDS 的模型适配。固定 HEFT 排序，按消息大小选择静态路径，逐跳完整存储转发。规划预约只用于预测，模拟链路由事件重新申请。 |
 | Teller，2008，[俄亥俄州立大学博士论文](https://etd.ohiolink.edu/acprod/odb_etd/ws/send_file/send?accession=osu1211985748&disposition=inline)，摘要及 §4.5.1 算法 5 | CA-HEFT 更新受片上网络竞争影响的任务时间，向后继传播。CADS 在运行时调整计划 | 选择性地重算受影响任务已有先例。区分“哪些已排任务受影响”和“哪些候选处理器无需评估”。 |
 | Yousaf 等，2014，[Network-Aware HEFT Scheduling for Grid](https://onlinelibrary.wiley.com/doi/10.1155/2014/317284)，§5.3 | 识别共享瓶颈，按并行流竞争估算传输时间 | 单凭路径重叠检测难以支撑原创性。其 TCP 吞吐量模型与链路独占假设不同。 |
 | 景维鹏等，2016，[多DAG工作流在云计算环境下的可靠性调度方法](https://journal.xidian.edu.cn/xdxb/CN/abstract/abstract12305.shtml)，期刊摘要 | 结合虚拟机间通信竞争、主副版本最早完成时间和多工作流动态分层 | “动态”涉及可靠性与公平性，不能直接解读为按任务切换竞争估计精度。 |
