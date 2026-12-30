@@ -2,6 +2,7 @@
 
 #include "hcds/processor_set.h"
 
+#include <optional>
 #include <vector>
 
 namespace hcds {
@@ -30,6 +31,8 @@ struct HopRecord {
     double start_time_s;
     double finish_time_s;
     double waiting_time_s;
+    // 同一时刻内的请求批次，从 0 开始。规划和独立日历没有模拟轮次。
+    std::optional<std::size_t> request_round{};
 };
 
 struct TransferRecord {

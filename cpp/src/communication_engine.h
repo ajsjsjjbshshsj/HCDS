@@ -33,6 +33,8 @@ private:
     };
     std::vector<std::vector<Delivery>> outgoing_;
     std::vector<HopComplete> requests_;
+    std::optional<double> last_batch_time_;
+    std::size_t round_ = 0;
 };
 
 }  // namespace hcds::detail

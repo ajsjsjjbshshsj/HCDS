@@ -2,7 +2,7 @@
 
 写调度器、测试或示例时先查本文件。模型假设见[系统模型](system_model.md)，算法规则见[算法计划](algorithm_plan.md)。公开头文件都在 `cpp/include/hcds/`，命名空间为 `hcds`。时间单位是秒（s），数据量是字节（bytes），带宽是 bytes/s，计算量是 MI，计算能力是 MI/s，内存是十进制 MB（1 MB = 1,000,000 bytes）。
 
-本页列出当前工作区已实现的接口。HEFT 和 CPOP 的入口分别在 `hcds/heft_scheduler.h` 和 `hcds/cpop_scheduler.h`。拓扑无排队对照与 Full TCA-HEFT 共用 `hcds/tca_heft_scheduler.h`。Step 4.5 诊断见[后续规划](project_plan.md#开发顺序与验收)。当前没有 CSV 加载器。
+本页列出当前工作区已实现的接口。HEFT 和 CPOP 的入口分别在 `hcds/heft_scheduler.h` 和 `hcds/cpop_scheduler.h`。拓扑无排队对照与 Full TCA-HEFT 共用 `hcds/tca_heft_scheduler.h`。Step 4.5 提供[只读诊断](../cpp/include/hcds/schedule_diagnostics.h)。当前没有 CSV 加载器。
 
 ## 1. 模块怎么串起来
 
@@ -255,7 +255,7 @@ const auto result = hcds::Simulator{}.run(dag, processors, net, plan);
 | `total_communication_service_time_s` | 各跳服务时间之和 |
 | `total_link_wait_time_s` | 各跳等待时间之和 |
 
-`TaskState` 取值为 `Waiting`、`Ready`、`Running`、`Completed`。正常返回时所有任务都是 `Completed`。`HopRecord` 含 `link_id`、`start_time_s`、`finish_time_s`、`waiting_time_s`。`TransferRecord::dependency_order` 是源任务出边列表中的下标。
+`TaskState` 取值为 `Waiting`、`Ready`、`Running`、`Completed`。正常返回时所有任务都是 `Completed`。`HopRecord` 含 `link_id`、`start_time_s`、`finish_time_s`、`waiting_time_s` 和可选的同刻请求轮次 `request_round`。`TransferRecord::dependency_order` 是源任务出边列表中的下标。
 
 核对[逐跳时间线](algorithm_plan.md#step-45-通信顺序与汇合等待诊断)时，跳下标取自 `TransferRecord::hops` 的位置。固定映射重放中，首跳可申请时刻取生产者的实际完成时刻，后续取上一跳结束时刻。当前结果不含规划预约、提交次序或同刻事件轮号。`transfers` 的排列顺序不能用来判定链路服务先后。
 
@@ -372,6 +372,23 @@ const auto full_run = hcds::Simulator{}.run(dag, ps, net, full.plan);
 
 无内存可行位置或所有可行位置都存在不可达输入时，抛出带任务 ID 和原因的 `std::domain_error`。不存在的网络端点、静态矩阵规模不符、有环与时间溢出均按下表报错。详见[运行示例](../examples/tca_heft_demo.cpp)和[输出格式](data_schema.md#step-44-计划与重放输出)。
 
+### Step 4.5 只读诊断
+
+```cpp
+#include "hcds/schedule_diagnostics.h"
+#include "hcds/simulator.h"
+
+auto full = hcds::FullTcaHeftScheduler{}.schedule(dag, ps, net, costs);
+auto replay = hcds::Simulator{}.run(dag, ps, net, full.plan);
+auto comparison = hcds::diagnose_full(dag, ps, net, full, replay);
+auto after = hcds::Simulator{}.run(dag, ps, net, moved_plan);
+auto moved = hcds::diagnose_replay(dag, ps, net, moved_plan, after);
+```
+
+两个入口均接收常量引用，要求同输入和对应的完整槽序。前者只用于原 Full，后者用于没有链路预约的固定计划。只传映射的派发对照须先从实际记录取得执行次序，不能套用旧槽序。对齐依据为源、目标、出边下标、跳下标和链路 ID。缺失、重复、轮次缺失、路径或时刻冲突会报错。诊断不重新求路，也不重新运行调度器。
+
+返回 `ScheduleDiagnostics`。每条依赖有一个 `inputs` 项，每个实际网络跳有一个 `hops` 项。仅比较模式填充计划时刻、提交下标和 `reversals`。每条发生反转的链路至多一项，两个下标指向 `hops` 中首对交换的记录。重放模式的空反转列表表示无计划可比。任务、输入和跳分别用 `tasks_on_finish_chain` 或 `on_finish_chain` 标记约束回溯。注意某条通信能阻塞别的传输，即使它没有推迟自身接收任务。详见[结果](step45_results.md)和[字段](data_schema.md#step-45-诊断输出)。
+
 ## 17. 异常约定
 
 | 异常 | 常见原因 |
@@ -398,6 +415,7 @@ const auto full_run = hcds::Simulator{}.run(dag, ps, net, full.plan);
 | `hcds/heft_scheduler.h` | 经典 HEFT 放置 |
 | `hcds/cpop_scheduler.h` | 经典 CPOP 规划及原论文矩阵入口 |
 | `hcds/tca_heft_scheduler.h` | 拓扑无排队对照、Full TCA-HEFT、逐位置试排和计划预约 |
+| `hcds/schedule_diagnostics.h` | 固定槽序逐跳对齐、输入等待、链路首对反转和终点回溯 |
 | `hcds/fcfs_scheduler.h` | 静态 FCFS、严格运行时 FCFS |
 | `hcds/simulator.h` | 固定映射模拟器 |
 | `hcds/simulation_types.h` | 计划、任务 / 传输记录、模拟结果 |

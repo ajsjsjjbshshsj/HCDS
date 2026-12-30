@@ -6,7 +6,9 @@
 
 Step 4.4 已实现[拓扑无排队对照与 Full TCA-HEFT](docs/algorithm_plan.md#step-44-的两组通信对照)。两组按同一规则选路，Full 额外为每个候选处理器试排共享链路。
 
-**[后续规划](docs/project_plan.md#开发顺序与验收)**　下一步在 [Step 4.5](docs/experiment_plan.md#step-45-诊断验收) 核对计划和重放的链路服务顺序，查清哪些等待推迟了汇合与整图完成。Step 5.1 据此选择一项放置改动。Step 5.2 单独验证安全剪枝能否保持原 Full 的调度结果并减少宿主机决策耗时。
+Step 4.5 已完成[通信顺序与汇合等待诊断](docs/step45_results.md)。三处理器的六组模拟中，改放 X 都让 J 提前 2 s 启动，整图却有两次退化、一次持平、三次改善。[原始记录](examples/step45/)同时保留 Full 和手工配对方案。
+
+**[后续规划](docs/project_plan.md#开发顺序与验收)**　Step 5.1 先检验能否根据预计通信次序和 J、X 的完成时间选择性地改放 X。Step 5.2 单独验证安全剪枝能否保持原 Full 的调度结果并减少宿主机决策耗时。
 
 **如何读结果**　HEFT 和 CPOP 用调用方提供的[有向带宽矩阵和发送端启动时间](docs/system_model.md#规划阶段的平均通信成本)做预测。评价以模拟器重放的 makespan 为准，宿主机调度耗时另计。[已有小图](docs/experiment_plan.md#预研与正式实验的边界)只用于验证思路。项目尚无 Full 或候选算法的正式性能结果，模拟时间不代表真实集群实测。
 
@@ -36,7 +38,7 @@ ctest --test-dir build -C Release --output-on-failure
 
 Linux/macOS 下运行 `./build/hcds`。使用 Visual Studio 多配置生成器时，配置改用 `cmake -S . -B build-vs`，构建与测试也用 `build-vs`，运行 `.\build-vs\Release\hcds.exe`。不同生成器使用不同构建目录。CMake 3.16–3.19 可在构建目录内执行 `ctest -C Release --output-on-failure`。
 
-预期 CTest 共 19 项通过。用 `ctest --test-dir build -C Release -R interval_calendar -V` 查看[处理器插空示例](cpp/tests/test_interval_calendar.cpp)，预期输出 `Earliest slot: [15, 19)`。
+预期 CTest 共 21 项通过。用 `ctest --test-dir build -C Release -R interval_calendar -V` 查看[处理器插空示例](cpp/tests/test_interval_calendar.cpp)，预期输出 `Earliest slot: [15, 19)`。 用 `ctest --test-dir build -C Release -R "schedule_diagnostics|step45_records" -V` 核对 [Step 4.5 诊断与记录](docs/step45_results.md)。
 
 用 `ctest --test-dir build -C Release -R "tca_" -V` 复核[手算例](cpp/tests/test_tca_heft.cpp)和[候选差分](cpp/tests/test_tca_differential.cpp)。`tca_heft_demo` 向标准输出写出[计划与重放的 CSV](examples/tca_heft_trace.csv)。[示例说明](examples/README.md#step-44-计划与重放时间线)解释 Full 为何预测 15 s，固定槽序重放却要 17 s。
 

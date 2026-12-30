@@ -40,3 +40,15 @@
 | `ready_s`、`start_s`、`finish_s`、`wait_s` | 任务行的就绪时刻取全部输入到齐时刻。逐跳行的可申请时刻取生产者完成或上一跳结束时刻。等待为开始减就绪或可申请时刻 |
 
 同机、零字节和零跳输入均不生成逐跳行。逐跳行的文件顺序不能代替实际服务次序。按策略、阶段和链路分组后，用正时长区间的起点恢复服务先后。样例不包含同刻事件的轮次编号。
+
+## Step 4.5 诊断输出
+
+[五张表](../examples/step45/)由[案例程序](../examples/step45_diagnostics.cpp)以 UTF-8、逗号分隔、首行列名写出。秒为时间单位，所有 ID 和顺序下标从 0 开始。空字段表示不适用或无分歧，布尔量取 0 或 1。输入定义随 [v1 构造代码](../examples/step45_cases.h)保存，参数见[实验计划](experiment_plan.md#step-45-诊断验收)。
+
+- `case_id` 为输入键。前缀 two、shared、split、three 分别对应例一、共享和独立末跳、例三。d、w、t、b 为例中的参数，y 表示额外出口工作量（MI）。slot_15_17_16 是 Step 4.4 的平行链路例。
+- `variant` 区分 full、fixed、moved、mapping_only、no_queue。依次为独立 Full、指定原案、单项改放、Full 仅传映射、拓扑无排队对照。映射对照的槽序从运行后的非同时启动记录读取。所有改放案独立重放，不能按原案的跳下标跨方案拼接。
+- [cases.csv](../examples/step45/cases.csv) 每输入一行。version 为样例版本，exits 为出口数，structure 标明 isolated（两条可隔离单跳）、one_exit、three_senders 或 other。first_diff_task 为按 Full 放置顺序首个映射或相对槽序分歧的任务。reversal 表示至少一条链路首对反转，join_delayed 表示 J 的实际启动晚于计划，二者均针对 Full。heft_s 为 HEFT 预测。full_plan_s、full_replay_s、fixed_s、moved_s 分别为 Full 预测、Full 重放、原案重放、改放重放工期。move_task、from、to 指明手工改放的任务和处理器。delta_s = fixed_s − moved_s，outcome 标记 better、equal、worse 或 not_paired。
+- [tasks.csv](../examples/step45/tasks.csv) 每任务一行。processor、slot 确定映射和槽内位置，placement 是规划放置顺序。ready、start、finish 为输入到齐、启动、完成时刻，plan 前缀区分规划值。
+- [hops.csv](../examples/step45/hops.csv) 每跳一行。source、destination、edge（源出边下标）、hop、link 组成跳键，bytes 为消息大小。commit 为按 Full 获选预约展开的提交顺序。r、s、f、wait 为申请、开始、结束、等待。position 仅对同链路正时长服务编号，plan 前缀对应规划。round 是同刻轮次，request_index 是实际全局申请顺序。first_flip 的 plan_first、replay_first 标识每条链路首次交换的两跳。
+- [inputs.csv](../examples/step45/inputs.csv) 每依赖一行，含直达输入。plan_arrival、arrival 是计划和实际交付时刻。wait 是实际各跳等待之和，other、slot、start、exposed 依次为其他输入最晚到达、前一槽任务完成、消费者启动和[可影响启动的等待](algorithm_plan.md#判断汇合是否被推迟)。三张明细表的 on_chain 标记从实际工期终点沿制约关系回溯是否经过本项。
+- [calendar.csv](../examples/step45/calendar.csv) 仅为两条竞争输入的独立日历试算，记录 B→J、A→X 的开始与结束及 J、X 的预计完成。此表不使用 Full 的日历。
