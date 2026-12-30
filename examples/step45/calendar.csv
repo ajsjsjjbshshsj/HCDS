@@ -1,0 +1,13 @@
+case_id,bj_start_s,bj_finish_s,ax_start_s,ax_finish_s,j_finish_s,x_finish_s
+two_d1,2,3,1,2,7,10
+two_d2,2,3,3,5,7,10
+two_d3,2,3,3,6,7,10
+two_d4,2,3,3,7,7,10
+three_w12,2,3,3,6,7,9
+three_w15,2,3,3,6,8,9
+three_w18,2,3,3,6,9,9
+three_w21,2,3,3,6,10,9
+three_w24,2,3,3,6,11,9
+three_w27,2,3,3,6,12,9
+three_w24_y1,2,3,3,6,11,9
+three_w24_y30,2,3,3,6,11,9

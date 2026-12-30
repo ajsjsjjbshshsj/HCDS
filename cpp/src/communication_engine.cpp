@@ -74,6 +74,9 @@ void CommunicationEngine::hop_completed(const HopComplete& hop, std::vector<Task
 }
 
 void CommunicationEngine::reserve_batch(double now, EventQueue& events) {
+    // 每轮恰好调用一次，含空批。仅写入记录，轮次不参与排序或预约。
+    round_ = last_batch_time_ == now ? round_ + 1 : 0;
+    last_batch_time_ = now;
     // 首跳与中继请求一起排序，不能让事件的入队顺序决定链路归属。
     const auto key = [&](const HopComplete& hop) {
         const auto& transfer = result_.transfers[hop.transfer_id];
@@ -86,7 +89,8 @@ void CommunicationEngine::reserve_batch(double now, EventQueue& events) {
         auto& transfer = result_.transfers[request.transfer_id];
         const auto& link = topology_.get_link(request.link_id);
         const double service = link.service_time_s(transfer.data_size_bytes);
-        const auto hop = reservations_.reserve(link.id, now, service);
+        auto hop = reservations_.reserve(link.id, now, service);
+        hop.request_round = round_;
         transfer.hops.push_back(hop);
         auto& total = result_.total_communication_service_time_s;
         total = add_time(total, service);

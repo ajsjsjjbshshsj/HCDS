@@ -85,3 +85,7 @@ ctest --test-dir build-vs -C Release --output-on-failure
 | 无排队对照重放 | A [2,4)、B [4,6)、C [6,8) | J [6,7)、D [8,16) | 16 s |
 
 Full 先提交 C，后提交的 A 正好插进 C 之前。重放时 B 先于 C 申请链路，D 的输入到达从 6 s 延至 8 s。J 的输入虽提前到齐，仍需等待本槽的 D 完成。另用 `ctest --test-dir build -C Release -R "^tca_heft$" -V` 验证去掉 Full 槽序的对照，预期 `Full plan / ordered / mapping-only: 15 / 17 / 16 s`。
+
+## Step 4.5 逐跳诊断
+
+运行 `ctest --test-dir build -C Release -R "schedule_diagnostics|step45_records" -V`。在生成的 [cases.csv](step45/cases.csv) 中找 `three_w24`，按相同 case_id 过滤 [hops.csv](step45/hops.csv)、[inputs.csv](step45/inputs.csv) 和 [tasks.csv](step45/tasks.csv)。Full 在 13 s 结束，只改 X 后 J 与 X 同在 11 s 结束。再看 `three_w24_y30`，相同的改放没有提前 30 s 的终点。[诊断说明](../docs/step45_results.md)给出所有分组及选题依据。

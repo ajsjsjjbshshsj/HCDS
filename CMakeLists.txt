@@ -28,6 +28,7 @@ add_library(hcds_core
     cpp/src/heft_scheduler.cpp
     cpp/src/cpop_scheduler.cpp
     cpp/src/tca_heft_scheduler.cpp
+    cpp/src/schedule_diagnostics.cpp
 )
 target_include_directories(hcds_core PUBLIC cpp/include)
 
@@ -58,12 +59,21 @@ add_test(NAME tca_heft_demo COMMAND tca_heft_demo)
 set_tests_properties(tca_heft_demo PROPERTIES
     PASS_REGULAR_EXPRESSION "full,replay,task,4,3,1,,,,,,,6,16,17,10")
 
+add_executable(step45_diagnostics examples/step45_diagnostics.cpp)
+target_link_libraries(step45_diagnostics PRIVATE hcds_core)
+add_test(NAME step45_records COMMAND ${CMAKE_COMMAND}
+    "-DPROGRAM=$<TARGET_FILE:step45_diagnostics>"
+    "-DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/step45"
+    "-DGOLDEN=${CMAKE_CURRENT_SOURCE_DIR}/examples/step45"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/cpp/tests/check_step45.cmake")
+
 foreach(suite IN ITEMS event_queue link_reservation simulation_runtime simulator fcfs strict_fcfs
                        scheduling_cost task_rank interval_calendar heft cpop tca_heft
-                       tca_differential)
+                       tca_differential schedule_diagnostics)
     add_executable(hcds_${suite}_tests cpp/tests/test_${suite}.cpp)
     target_link_libraries(hcds_${suite}_tests PRIVATE hcds_core)
     add_test(NAME ${suite} COMMAND hcds_${suite}_tests)
 endforeach()
 target_include_directories(hcds_simulation_runtime_tests PRIVATE cpp/src)
+target_include_directories(hcds_schedule_diagnostics_tests PRIVATE examples)
 set_tests_properties(simulator strict_fcfs PROPERTIES TIMEOUT 30)
