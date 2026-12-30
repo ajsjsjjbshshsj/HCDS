@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <stdexcept>
+#include <tuple>
 #include <utility>
 
 namespace hcds::detail {
@@ -104,8 +105,9 @@ PlacementDecision assess_placement(
 
     const auto a = transfers[0].source_task_id, b = competing->source_task_id;
     const double rf = prefix.finish_times[a], re = prefix.finish_times[b];
-    if (rf == re) return skip(Reason::EqualRequest);
-    if (rf > re || e.start_time_s != re || e.finish_time_s > f.start_time_s) {
+    const bool shared_only = rule == PlacementRule::SharedOnly;
+    if (!shared_only && rf == re) return skip(Reason::EqualRequest);
+    if (!shared_only && (rf > re || e.start_time_s != re || e.finish_time_s > f.start_time_s)) {
         return skip(Reason::NoReversal);
     }
     const auto& link = net.get_link(f.link_id);
@@ -119,10 +121,14 @@ PlacementDecision assess_placement(
 
     std::size_t count = 0;
     try {
-        // 独占链路只剩两跳，按申请先后重排等价于在空的私有日历先放 f 再放 e。
-        const double end_f = finish_time(rf, link.service_time_s(transfers[0].data_size_bytes));
-        if (re >= end_f) return skip(Reason::NoReversal);
-        const double end_e = finish_time(end_f, link.service_time_s(competing->data_size_bytes));
+        // 原触发只可能让 f 在先。仅共享对照还允许 e 在先或两段不重叠。
+        // 同刻只按静态 ID 预计次序，不能读重放中的申请轮次。
+        const bool f_first = !shared_only || std::tie(rf, a, x) < std::tie(re, b, j);
+        const double start_f = f_first ? rf : std::max(rf, e.finish_time_s);
+        const double end_f = finish_time(start_f, link.service_time_s(transfers[0].data_size_bytes));
+        if (!shared_only && re >= end_f) return skip(Reason::NoReversal);
+        const double start_e = f_first ? std::max(re, end_f) : re;
+        const double end_e = finish_time(start_e, link.service_time_s(competing->data_size_bytes));
         double other = 0;
         for (const auto& slot : prefix.plan.execution_order) {
             for (const auto id : slot) {
@@ -141,7 +147,8 @@ PlacementDecision assess_placement(
                           : move->score == keep->score ? Reason::Tie : Reason::NoGain;
         return {x, winner.processor_id, reason, count,
                 PlacementComparison{a, b, j, rf, re, other, f, e,
-                                    {f.link_id, rf, end_f, 0}, {e.link_id, end_f, end_e, end_f - re},
+                                    {f.link_id, start_f, end_f, start_f - rf},
+                                    {e.link_id, start_e, end_e, start_e - re},
                                     *keep, *move}};
     } catch (const std::overflow_error&) {
         // 仅评分副本的时间不可表示。常规 Full 的校验异常仍由调用者处理。

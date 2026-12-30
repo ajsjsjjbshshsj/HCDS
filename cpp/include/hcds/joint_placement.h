@@ -7,8 +7,8 @@
 
 namespace hcds {
 
-// Disabled 走原 Full，另外四个对照与 Joint 共用筛选、两案和提交逻辑。
-enum class PlacementRule { Disabled, Joint, XOnly, JoinOnly, PlannedOrder, IgnoreSlots };
+// SharedOnly 只在消融中放宽反转筛选，其余四个对照和 Joint 共用原触发条件。
+enum class PlacementRule { Disabled, Joint, XOnly, JoinOnly, PlannedOrder, IgnoreSlots, SharedOnly };
 
 enum class PlacementReason {
     NotSingleInputExit, NotOneHop, NoContention, MultipleCompetitors, NotExitJoin,
