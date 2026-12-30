@@ -389,6 +389,20 @@ auto moved = hcds::diagnose_replay(dag, ps, net, moved_plan, after);
 
 返回 `ScheduleDiagnostics`。每条依赖有一个 `inputs` 项，每个实际网络跳有一个 `hops` 项。仅比较模式填充计划时刻、提交下标和 `reversals`。每条发生反转的链路至多一项，两个下标指向 `hops` 中首对交换的记录。重放模式的空反转列表表示无计划可比。任务、输入和跳分别用 `tasks_on_finish_chain` 或 `on_finish_chain` 标记约束回溯。注意某条通信能阻塞别的传输，即使它没有推迟自身接收任务。详见[结果](step45_results.md)和[字段](data_schema.md#step-45-诊断输出)。
 
+### Step 5.1 竞争任务改放
+
+```cpp
+#include "hcds/joint_placement.h"
+#include "hcds/simulator.h"
+
+auto run = hcds::JointPlacementScheduler{}.schedule(dag, ps, net, costs);
+auto result = hcds::Simulator{}.run(dag, ps, net, run.schedule.plan);
+```
+
+[入口](../cpp/include/hcds/joint_placement.h)的第五个参数 `PlacementRule` 默认为 `Joint`。可选 `XOnly`、`JoinOnly`、`PlannedOrder`、`IgnoreSlots`。使用 `Disabled` 直接返回原 Full 的计划和空决策列表。其余模式下 `decisions` 按放置顺序逐项记录任务、默认位置、原因和局部试算次数。只有两案可比时才有 `comparison`。其中 `keep` 与 `local` 都含原试排行、规划、修正、忽略槽等待的完成时刻及实际比较值。获选位置从 `schedule.plan.processor_for_task` 读取。未选位置及修正时间均不写入正式日历。
+
+`local_placement_control(dag, ps, net, costs, task)` 是独立诊断入口，固定 Full 的前缀，强制一次本地放置，剩余任务继续用 Full。指定任务没有可比两案时抛 `std::invalid_argument`，任务越界时抛 `std::out_of_range`。它不接收模拟记录，常规策略也不调用它。参见[消融实验](step51_results.md)。
+
 ## 17. 异常约定
 
 | 异常 | 常见原因 |
@@ -416,6 +430,7 @@ auto moved = hcds::diagnose_replay(dag, ps, net, moved_plan, after);
 | `hcds/cpop_scheduler.h` | 经典 CPOP 规划及原论文矩阵入口 |
 | `hcds/tca_heft_scheduler.h` | 拓扑无排队对照、Full TCA-HEFT、逐位置试排和计划预约 |
 | `hcds/schedule_diagnostics.h` | 固定槽序逐跳对齐、输入等待、链路首对反转和终点回溯 |
+| `hcds/joint_placement.h` | X 改放、四种消融、关闭机制与单步改放对照 |
 | `hcds/fcfs_scheduler.h` | 静态 FCFS、严格运行时 FCFS |
 | `hcds/simulator.h` | 固定映射模拟器 |
 | `hcds/simulation_types.h` | 计划、任务 / 传输记录、模拟结果 |

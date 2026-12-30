@@ -2,6 +2,7 @@
 
 #include "hcds/interval_calendar.h"
 #include "hcds/task_rank.h"
+#include "placement_trial.h"
 #include "simulation_time.h"
 
 #include <algorithm>
@@ -15,11 +16,7 @@
 namespace hcds {
 namespace {
 
-struct Input {
-    TaskId source;
-    std::size_t edge_index;
-    double bytes;
-};
+using detail::Input;
 
 std::vector<std::vector<Input>> collect_inputs(const Dag& dag) {
     std::vector<std::vector<Input>> inputs(dag.tasks().size());
@@ -135,9 +132,15 @@ void commit(TaskId i, Candidate&& winner, Calendars& processors, Calendars& link
 
 enum class Queueing { Ignore, Reserve };
 
+struct PlacementStudy {
+    PlacementRule rule;
+    std::vector<PlacementDecision> decisions;
+    std::optional<TaskId> force_local;
+};
+
 TcaHeftResult plan_tasks(const Dag& dag, const ProcessorSet& processors,
                          const NetworkTopology& topology, const StaticCommunicationCosts& costs,
-                         Queueing queueing) {
+                         Queueing queueing, PlacementStudy* study = nullptr) {
     validate_processor_network_mapping(processors, topology);
     TcaHeftResult result;
     result.upward_ranks = compute_upward_ranks(dag, processors, costs);
@@ -176,6 +179,18 @@ TcaHeftResult plan_tasks(const Dag& dag, const ProcessorSet& processors,
             throw std::domain_error("unreachable input on every memory-feasible processor for task " +
                                     std::to_string(i));
         }
+        if (study && (!study->force_local || *study->force_local == i)) {
+            auto decision = detail::assess_placement(dag, processors, topology, inputs, result,
+                                                      i, best->timing, best->transfers, study->rule);
+            if (study->force_local && !decision.comparison) {
+                throw std::invalid_argument("no isolated placement pair for requested task");
+            }
+            if (study->force_local || decision.reason == PlacementReason::Moved) {
+                // 只提交原始本地试排。X 的唯一输入来自同机，不新增传输。
+                best = Candidate{decision.comparison->local.trial, {}};
+            }
+            study->decisions.push_back(std::move(decision));
+        }
         commit(i, std::move(*best), slots, links, result);
     }
     // 插空后实际槽序可能与放置顺序不同。同刻零工作量任务保留拓扑先后。
@@ -200,6 +215,26 @@ TcaHeftResult FullTcaHeftScheduler::schedule(
     const Dag& dag, const ProcessorSet& processors, const NetworkTopology& topology,
     const StaticCommunicationCosts& rank_costs) const {
     return plan_tasks(dag, processors, topology, rank_costs, Queueing::Reserve);
+}
+
+JointPlacementResult JointPlacementScheduler::schedule(
+    const Dag& dag, const ProcessorSet& ps, const NetworkTopology& net,
+    const StaticCommunicationCosts& costs, PlacementRule rule) const {
+    if (rule == PlacementRule::Disabled) {
+        return {FullTcaHeftScheduler{}.schedule(dag, ps, net, costs), {}};
+    }
+    PlacementStudy study{rule, {}, std::nullopt};
+    study.decisions.reserve(dag.tasks().size());
+    auto plan = plan_tasks(dag, ps, net, costs, Queueing::Reserve, &study);
+    return {std::move(plan), std::move(study.decisions)};
+}
+
+TcaHeftResult local_placement_control(const Dag& dag, const ProcessorSet& ps,
+                                      const NetworkTopology& net,
+                                      const StaticCommunicationCosts& costs, TaskId task) {
+    if (task >= dag.tasks().size()) throw std::out_of_range("unknown control task");
+    PlacementStudy study{PlacementRule::Joint, {}, task};
+    return plan_tasks(dag, ps, net, costs, Queueing::Reserve, &study);
 }
 
 }  // namespace hcds

@@ -89,3 +89,7 @@ Full 先提交 C，后提交的 A 正好插进 C 之前。重放时 B 先于 C �
 ## Step 4.5 逐跳诊断
 
 运行 `ctest --test-dir build -C Release -R "schedule_diagnostics|step45_records" -V`。在生成的 [cases.csv](step45/cases.csv) 中找 `three_w24`，按相同 case_id 过滤 [hops.csv](step45/hops.csv)、[inputs.csv](step45/inputs.csv) 和 [tasks.csv](step45/tasks.csv)。Full 在 13 s 结束，只改 X 后 J 与 X 同在 11 s 结束。再看 `three_w24_y30`，相同的改放没有提前 30 s 的终点。[诊断说明](../docs/step45_results.md)给出所有分组及选题依据。
+
+## Step 5.1 竞争任务改放消融
+
+运行 `ctest --test-dir build -C Release -R "joint_placement|step51_records" -V`，再运行 `python -B examples/summarize_step51.py build/step51`。也可省略脚本的目录参数读取[参考表](step51/)。在 [steps.csv](step51/steps.csv) 找 three_w18，联合评分为 11 对 11，持平保留。在 [pairs.csv](step51/pairs.csv) 查 suffix，再到 [runs.csv](step51/runs.csv) 比较完整槽序，解释为什么预计收益和整图结果相反。参见[逐项说明](../docs/step51_results.md)。

@@ -52,3 +52,12 @@
 - [hops.csv](../examples/step45/hops.csv) 每跳一行。source、destination、edge（源出边下标）、hop、link 组成跳键，bytes 为消息大小。commit 为按 Full 获选预约展开的提交顺序。r、s、f、wait 为申请、开始、结束、等待。position 仅对同链路正时长服务编号，plan 前缀对应规划。round 是同刻轮次，request_index 是实际全局申请顺序。first_flip 的 plan_first、replay_first 标识每条链路首次交换的两跳。
 - [inputs.csv](../examples/step45/inputs.csv) 每依赖一行，含直达输入。plan_arrival、arrival 是计划和实际交付时刻。wait 是实际各跳等待之和，other、slot、start、exposed 依次为其他输入最晚到达、前一槽任务完成、消费者启动和[可影响启动的等待](algorithm_plan.md#判断汇合是否被推迟)。三张明细表的 on_chain 标记从实际工期终点沿制约关系回溯是否经过本项。
 - [calendar.csv](../examples/step45/calendar.csv) 仅为两条竞争输入的独立日历试算，记录 B→J、A→X 的开始与结束及 J、X 的预计完成。此表不使用 Full 的日历。
+
+## Step 5.1 改放与消融输出
+
+[四张 CSV](../examples/step51/)使用 Step 4.5 相同的编码、单位与编号规则。新增 case_id 由[边界构造](../examples/step51_cases.h)定义。策略 full、x_only、j_only、planned、no_slots、joint 依次对应原 Full、只看 X、只看 J、保留规划顺序、忽略槽等待、联合评分。空字段表示不适用。槽序如 `[0 1][2 3][]`，按处理器 ID 递增，每个方括号内按执行顺序列任务 ID。
+
+- [runs.csv](../examples/step51/runs.csv) 每输入、策略一行。tasks 为任务数，feasible_trials 为常规可行位置试排总数，projections 为两案局部试算次数（含被隔离检查拒绝的尝试），compared 为两案均可比较的步骤数，moved 为采纳数，first_diff_task 为与 Full 首次选不同位置的任务，slots 是最终计算槽序。plan_s 是按常规日历的预计工期。replay_s、full_s、heft_s 分别为本策略、原 Full、HEFT 的模拟工期。compute_s、service_s、wait_s 为累计计算、通信服务、链路等待。links 为全部有向链路数，可按实验计划计算全网利用率。
+- [steps.csv](../examples/step51/steps.csv) 每个启用策略的每个单输入出口一行。未进入该结构的任务仍计入 runs 的分母。用 case_id、strategy、step（放置下标）定位，task 为 X。记录 reason、当步可行位置数、局部试算次数、默认位置、通过比较条件的本地位置、两案比较值及实际提交位置。
+- [pairs.csv](../examples/step51/pairs.csv) 每个可比前缀两行。case_id、step 及 prefix 确定共同前缀，choice 取 keep 或 local，slots 为加入 X 后的前缀槽序。x、a、j、b 是 X、A、J、B 的 ID。link 为冲突链路，request_x、request_j 为两份输入申请时刻。f 表示 A→X，e 表示 B→J。带 plan 前缀的是常规预约，未带前缀的区间是修正值。本地交付的 f 区间为空。plan、corrected、free 对应常规、修正、忽略槽等待的 X 与 J 完成时刻，other 为 R，q 为联合比较值。replay_x、replay_j、replay_s 是两案按 Full 排完剩余任务后重放得到的完成时刻与工期。表中所有时间用秒。
+- [timings.csv](../examples/step51/timings.csv) 按 case_id 和 strategy 关联，ns1 至 ns5 为从空日历开始的五次独立调度耗时，median_ns 为中位数，单位纳秒。只要求汇总可复算，跨机数值允许变化。
