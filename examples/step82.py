@@ -1,0 +1,129 @@
+"""Run the Step 8.2 release benchmark on the two development seeds only."""
+import argparse
+import csv
+import gzip
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import shutil
+import subprocess
+import sys
+
+from step6 import REFERENCE, ROOT, catalog, fingerprint
+from summarize_step82 import METHODS, development, read_audit, require
+
+
+def cpu_model():
+    if os.name == "nt":
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,
+                            r"HARDWARE\DESCRIPTION\System\CentralProcessor\0") as key:
+            return winreg.QueryValueEx(key, "ProcessorNameString")[0].strip()
+    cpuinfo = Path("/proc/cpuinfo")
+    if cpuinfo.exists():
+        for line in cpuinfo.read_text().splitlines():
+            if line.startswith("model name"):
+                return line.split(":", 1)[1].strip()
+    return platform.processor()
+
+
+def environment(build, exe):
+    cache = (build / "CMakeCache.txt").read_text(encoding="utf-8")
+    flags = dict(re.findall(r"^(CMAKE_\w+):\w+=(.*)$", cache, flags=re.M))
+    require(flags["CMAKE_BUILD_TYPE"] == "Release", "use a single-config Release build")
+    info, = (build / "CMakeFiles").glob("*/CMakeCXXCompiler.cmake")
+    compiler = info.read_text(encoding="utf-8")
+    paths = [ROOT / "CMakeLists.txt", *ROOT.glob("cpp/src/*.*"), *ROOT.glob("cpp/include/hcds/*.h")]
+    paths += [ROOT / "cpp/tests" / f"{s}.h" for s in ("compare_schedules", "test_support", "verify_pruning")]
+    paths += [*ROOT.glob("examples/*.h"), ROOT / "examples/step82_experiment.cpp",
+              ROOT / "examples/step6_inputs.cpp", ROOT / "examples/step6/manifest.csv",
+              ROOT / "docs/step82_protocol.md", Path(__file__).resolve()]
+    return {
+        "os": platform.platform(), "cpu": cpu_model(), "architecture": platform.machine(),
+        "compiler": re.search(r'set\(CMAKE_CXX_COMPILER_ID "([^"]+)"', compiler)[1],
+        "version": re.search(r'set\(CMAKE_CXX_COMPILER_VERSION "([^"]+)"', compiler)[1],
+        "flags": [flags[k] for k in ("CMAKE_CXX_FLAGS", "CMAKE_CXX_FLAGS_RELEASE")],
+        "timer": "std::chrono::steady_clock", "warmup_pairs": 1, "rounds": 10,
+        "executable_sha256": hashlib.sha256(exe.read_bytes()).hexdigest(),
+        "sources": {f.relative_to(ROOT).as_posix(): fingerprint(f) for f in sorted(paths)},
+        "processes": {},
+    }
+
+
+def check_historical(audit):
+    """Historical reference is read-only. Never update Step 6 digests or clocks."""
+    with (REFERENCE / "dev/runs.csv").open(encoding="ascii", newline="") as stream:
+        seen = set()
+        for r in csv.DictReader(stream):
+            m = r["mode"]
+            if m not in METHODS:
+                continue
+            key = r["case"], m + ".detail.cold"
+            v = audit[key]
+            require(key not in seen and v["evaluated"] == int(r["trials"])
+                    and v["makespan_s"] == float(r["makespan_s"]), f"Step 6 mismatch {key}")
+            seen.add(key)
+        require(len(seen) * 4 == len(audit), "incomplete Step 6 development reference")
+    with (REFERENCE / "dev/pruning.csv").open(encoding="ascii", newline="") as stream:
+        for r in csv.DictReader(stream):
+            key = r["case"], r["mode"] + ".detail.cold"
+            require(all(audit[key][k] == int(r[k]) for k in
+                        ("feasible", "lower", "capacity", "slot", "zero", "numeric")),
+                    f"Step 6 pruning mismatch {key}")
+
+
+def archive(raw, target, meta):
+    target.mkdir()
+    for path in sorted(raw.glob("*.csv")):
+        if path.stem.startswith(("timings", "positions", "trials")):
+            with path.open("rb") as src, (target / (path.name + ".gz")).open("xb") as dest:
+                with gzip.GzipFile(filename="", mode="wb", fileobj=dest, mtime=0) as compressed:
+                    shutil.copyfileobj(src, compressed)
+        else:
+            shutil.copyfile(path, target / path.name)
+    meta["data"] = {p.name: fingerprint(p) if p.suffix == ".csv" else
+                    hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(target.iterdir())}
+    with (target / "run.json").open("x", encoding="utf-8", newline="\n") as f:
+        json.dump(meta, f, indent=2, sort_keys=True)
+        f.write("\n")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("build", type=Path)
+    parser.add_argument("output", type=Path, help="new directory for a single build")
+    args = parser.parse_args()
+    build = args.build.resolve()
+    extension = ".exe" if os.name == "nt" else ""
+    exe = build / ("step82_experiment" + extension)
+    cases = development()
+    inputs = catalog(build / ("step6_inputs" + extension))
+    require([r for r in inputs if r["split"] == "dev"] == list(cases.values()), "dev manifest mismatch")
+    meta = environment(build, exe)
+    args.output.mkdir(parents=True, exist_ok=False)
+    raw = args.output / "raw"
+    raw.mkdir()
+    for action in ("audit", "1", "2"):
+        require(hashlib.sha256(exe.read_bytes()).hexdigest() == meta["executable_sha256"],
+                "binary changed between phases")
+        with subprocess.Popen([exe, raw, action], stderr=subprocess.PIPE, encoding="utf-8",
+                              errors="replace") as child:
+            meta["processes"][action] = child.pid
+            _, error = child.communicate()
+            if child.returncode:
+                (raw / "failure.txt").write_text(error, encoding="utf-8")
+                raise RuntimeError(f"{action} failed, timings rejected: {error}")
+        if action == "audit":
+            check_historical(read_audit(raw, cases))
+            print("matched 176 Step 6 development references, beginning paired timing", flush=True)
+    require(environment(build, exe)["sources"] == meta["sources"], "source changed during timing")
+    archive(raw, args.output / "data", meta)
+    subprocess.run([sys.executable, "-B", Path(__file__).with_name("summarize_step82.py"),
+                    args.output / "data", args.output / "summary"], check=True)
+
+
+if __name__ == "__main__":
+    main()

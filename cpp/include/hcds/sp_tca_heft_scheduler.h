@@ -35,10 +35,13 @@ struct ScreeningRecord {
     double lower_bound_s;
     std::optional<double> incumbent_s;
     std::optional<CapacityProof> proof{};
+    // 记录实际到达的最后一级，便于区分通过、判败和中途数值回退。
+    // 0 未进入，1 下界，2 松窗，3 检查槽截止，4 紧窗。
+    unsigned checks = 0;
 };
 
 struct SpTcaHeftResult {
-    TcaHeftResult schedule;  // trials 只含真实完成的试排，按处理器 ID 排序
+    TcaHeftResult schedule;  // 是否保留 trials 与是否记录筛选审计相互独立
     PruningCounts counts;
     std::vector<ScreeningRecord> audit;
 };
@@ -48,7 +51,7 @@ public:
     SpTcaHeftResult schedule(const Dag&, const ProcessorSet&, const NetworkTopology&,
                              const StaticCommunicationCosts&,
                              PruningLevel level = PruningLevel::SlotDeadline,
-                             bool record_audit = false) const;
+                             bool record_audit = false, PlanningOptions options = {}) const;
 };
 
 }  // namespace hcds

@@ -72,7 +72,7 @@ struct Candidate {
 // 即使没有排队也保留相同的浮点加法次序。
 std::optional<Candidate> try_placement(
     const Task& task, ProcessorId p, const std::vector<Input>& inputs,
-    const ProcessorSet& processors, const NetworkTopology& topology,
+    const ProcessorSet& processors, detail::PlanningRoutes& routes,
     const TcaHeftResult& prefix, const IntervalCalendar& processor,
     const Calendars* links, detail::BoundedPosition* prepared = nullptr) {
     const auto target = processors.get_processor(p).network_node_id;
@@ -92,13 +92,13 @@ std::optional<Candidate> try_placement(
             // 但必须从头预约，不能把无排队的预计时刻写入日历。
             auto route = prepared
                 ? std::optional<Route>{std::move(prepared->inputs.at(routed++).route)}
-                : topology.find_route(source, target, input.bytes);
+                : routes.find(source, target, input.bytes);
             if (!route) {
                 return std::nullopt;
             }
             std::vector<HopRecord> hops;
             for (const auto id : route->links) {
-                const double service = topology.get_link(id).service_time_s(input.bytes);
+                const double service = routes.topology.get_link(id).service_time_s(input.bytes);
                 if (trial) {
                     hops.push_back(trial->reserve(id, arrival, service));
                     arrival = hops.back().finish_time_s;
@@ -149,8 +149,10 @@ struct PlacementStudy {
 TcaHeftResult plan_tasks(const Dag& dag, const ProcessorSet& processors,
                          const NetworkTopology& topology, const StaticCommunicationCosts& costs,
                          Queueing queueing, PlacementStudy* study = nullptr,
-                         detail::PruningPass* pruning = nullptr, bool topological = false) {
+                         detail::PruningPass* pruning = nullptr, bool topological = false,
+                         PlanningOptions options = {}) {
     validate_processor_network_mapping(processors, topology);
+    detail::PlanningRoutes routes(topology, options.cache_routes);
     TcaHeftResult result;
     result.upward_ranks = compute_upward_ranks(dag, processors, costs);
     result.scheduling_order = topological ? dag.topological_order()
@@ -159,7 +161,7 @@ TcaHeftResult plan_tasks(const Dag& dag, const ProcessorSet& processors,
     const auto n = inputs.size();
     result.plan.processor_for_task.resize(n);
     result.plan.execution_order.resize(processors.size());
-    result.trials.resize(n);
+    if (options.keep_trials) result.trials.resize(n);
     result.data_ready_times.resize(n);
     result.start_times.resize(n);
     result.finish_times.resize(n);
@@ -170,10 +172,11 @@ TcaHeftResult plan_tasks(const Dag& dag, const ProcessorSet& processors,
         const auto& task = dag.tasks()[i];
         std::optional<Candidate> best;
         auto evaluate = [&](ProcessorId p, detail::BoundedPosition* prepared) {
-            auto candidate = try_placement(task, p, inputs[i], processors, topology,
+            auto candidate = try_placement(task, p, inputs[i], processors, routes,
                                            result, slots[p], reserve ? &links : nullptr, prepared);
             if (!candidate) return;
-            result.trials[i].push_back(candidate->timing);
+            ++result.completed_trials;
+            if (options.keep_trials) result.trials[i].push_back(candidate->timing);
             // SP 会改变枚举顺序，打平时显式比较处理器 ID。
             if (!best || std::tie(candidate->timing.finish_time_s, p) <
                          std::tie(best->timing.finish_time_s, best->timing.processor_id)) {
@@ -181,7 +184,7 @@ TcaHeftResult plan_tasks(const Dag& dag, const ProcessorSet& processors,
             }
         };
         if (pruning) {
-            auto positions = pruning->prepare(task, inputs[i], processors, topology, result, slots);
+            auto positions = pruning->prepare(task, inputs[i], processors, routes, result, slots);
             for (auto& pos : positions) {
                 const auto p = pos.processor;
                 if (pos.verify_unreachable) {
@@ -194,10 +197,12 @@ TcaHeftResult plan_tasks(const Dag& dag, const ProcessorSet& processors,
                     evaluate(p, &pos);
                 }
             }
-            auto& tried = result.trials[i];
-            std::sort(tried.begin(), tried.end(), [](const auto& a, const auto& b) {
-                return a.processor_id < b.processor_id;
-            });
+            if (options.keep_trials) {
+                auto& tried = result.trials[i];
+                std::sort(tried.begin(), tried.end(), [](const auto& a, const auto& b) {
+                    return a.processor_id < b.processor_id;
+                });
+            }
         } else {
             for (ProcessorId p = 0; p < processors.size(); ++p) {
                 if (processors.is_memory_feasible(p, task.memory_demand_mb)) evaluate(p, nullptr);
@@ -242,22 +247,23 @@ TcaHeftResult TopologyNoQueueScheduler::schedule(
 
 TcaHeftResult FullTcaHeftScheduler::schedule(
     const Dag& dag, const ProcessorSet& processors, const NetworkTopology& topology,
-    const StaticCommunicationCosts& rank_costs) const {
-    return plan_tasks(dag, processors, topology, rank_costs, Queueing::Reserve);
+    const StaticCommunicationCosts& rank_costs, PlanningOptions options) const {
+    return plan_tasks(dag, processors, topology, rank_costs, Queueing::Reserve,
+                      nullptr, nullptr, false, options);
 }
 
 SpTcaHeftResult SpTcaHeftScheduler::schedule(
     const Dag& dag, const ProcessorSet& ps, const NetworkTopology& net,
-    const StaticCommunicationCosts& costs, PruningLevel level, bool record_audit) const {
+    const StaticCommunicationCosts& costs, PruningLevel level, bool record_audit,
+    PlanningOptions options) const {
     if (level == PruningLevel::Disabled) {
-        auto full = FullTcaHeftScheduler{}.schedule(dag, ps, net, costs);
+        auto full = FullTcaHeftScheduler{}.schedule(dag, ps, net, costs, options);
         PruningCounts counts;
-        for (const auto& row : full.trials) counts.feasible += row.size();
-        counts.evaluated = counts.feasible;
+        counts.feasible = counts.evaluated = full.completed_trials;
         return {std::move(full), counts, {}};
     }
     detail::PruningPass pass(level, record_audit, net.link_count());
-    auto plan = plan_tasks(dag, ps, net, costs, Queueing::Reserve, nullptr, &pass);
+    auto plan = plan_tasks(dag, ps, net, costs, Queueing::Reserve, nullptr, &pass, false, options);
     return {std::move(plan), pass.counts, std::move(pass.audit)};
 }
 

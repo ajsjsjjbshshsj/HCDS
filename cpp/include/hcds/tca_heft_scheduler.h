@@ -17,12 +17,19 @@ struct ProcessorTrial {
     double finish_time_s;
 };
 
+// 两个开关仅控制结果明细与规划内静态路径复用，不改变候选或排序键。
+struct PlanningOptions {
+    bool keep_trials = true;
+    bool cache_routes = false;
+};
+
 struct TcaHeftResult {
     SimulationPlan plan;
     std::vector<double> upward_ranks;
     std::vector<TaskId> scheduling_order;
 
-    // 按 TaskId 索引。每行按处理器 ID 记录完整试排，SP 省略被剪位置。
+    // 明细模式按 TaskId 索引，每行按处理器 ID 记录完整试排，SP 省略被剪位置。
+    // keep_trials=false 时整个 trials 为空，仍保留获选计划与逐跳预约。
     std::vector<std::vector<ProcessorTrial>> trials;
     std::vector<double> data_ready_times;
     std::vector<double> start_times;
@@ -32,6 +39,7 @@ struct TcaHeftResult {
     // Full 及其派生策略记录获选方案。外层为提交顺序，内层 hops 为路径顺序。
     // 只供诊断，重放只接收 plan，运行时独立申请每一跳。
     std::vector<TransferRecord> reservations;
+    std::size_t completed_trials = 0;  // 两种模式均统计成功的完整试排
 };
 
 // 两个入口只用 rank_costs 计算 HEFT 顺序。具体放置均按消息大小静态选路。
@@ -46,7 +54,8 @@ class FullTcaHeftScheduler {
 public:
     TcaHeftResult schedule(const Dag& dag, const ProcessorSet& processors,
                            const NetworkTopology& topology,
-                           const StaticCommunicationCosts& rank_costs) const;
+                           const StaticCommunicationCosts& rank_costs,
+                           PlanningOptions options = {}) const;
 };
 
 }  // namespace hcds

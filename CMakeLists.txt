@@ -75,6 +75,11 @@ target_include_directories(step6_experiment PRIVATE cpp/tests)
 target_link_libraries(step6_experiment PRIVATE hcds_core)
 add_test(NAME step6_smoke COMMAND step6_experiment "${CMAKE_CURRENT_BINARY_DIR}/step6-smoke" smoke --verify-only)
 set_tests_properties(step6_smoke PROPERTIES PASS_REGULAR_EXPRESSION "verified 88 inputs")
+add_executable(step82_experiment examples/step82_experiment.cpp)
+target_include_directories(step82_experiment PRIVATE cpp/tests)
+target_link_libraries(step82_experiment PRIVATE hcds_core)
+add_test(NAME step82_smoke COMMAND step82_experiment "${CMAKE_CURRENT_BINARY_DIR}/step82-smoke" smoke)
+set_tests_properties(step82_smoke PROPERTIES PASS_REGULAR_EXPRESSION "verified 3 inputs, 20 variants each")
 add_test(NAME step45_records COMMAND ${CMAKE_COMMAND}
     "-DPROGRAM=$<TARGET_FILE:step45_diagnostics>"
     "-DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/step45"
@@ -97,7 +102,8 @@ add_test(NAME step52_records COMMAND ${CMAKE_COMMAND}
 
 foreach(suite IN ITEMS event_queue link_reservation simulation_runtime simulator fcfs strict_fcfs
                        scheduling_cost task_rank interval_calendar heft cpop tca_heft
-                       tca_differential schedule_diagnostics joint_placement sp_tca_heft step6)
+                       tca_differential schedule_diagnostics joint_placement sp_tca_heft step6
+                       step82_modes step82_audit step82_design)
     add_executable(hcds_${suite}_tests cpp/tests/test_${suite}.cpp)
     target_link_libraries(hcds_${suite}_tests PRIVATE hcds_core)
     add_test(NAME ${suite} COMMAND hcds_${suite}_tests)
@@ -107,4 +113,7 @@ target_include_directories(hcds_schedule_diagnostics_tests PRIVATE examples)
 target_include_directories(hcds_joint_placement_tests PRIVATE examples)
 target_include_directories(hcds_sp_tca_heft_tests PRIVATE examples)
 target_include_directories(hcds_step6_tests PRIVATE examples)
+foreach(suite IN ITEMS step82_modes step82_audit step82_design)
+    target_include_directories(hcds_${suite}_tests PRIVATE examples cpp/tests)
+endforeach()
 set_tests_properties(simulator strict_fcfs PROPERTIES TIMEOUT 30)

@@ -104,3 +104,7 @@
 | interventions | 每个可比前缀一行，step 从 0 开始。keep、local 表示保留、只改放一次，q 为前缀联合值。error 为预计减重放，gain 为保留案工期减相应方案工期。has_tail、tail_in_prefix、moved、tail_decisive_loss 为 0/1。最后一项要求实际退化、未排 Y 在同槽紧接 X 启动并独自最后完工，且除 Y 外均在原工期前完成 |
 | cases、timeline | 两张指定 C 图在 Full 和 joint 下的出口与事件。delay_s 为开始减就绪，shift_s 为实际开始减计划开始。hop 行 resource 为链路，task 行为处理器 |
 | gap | 开发探针的单个判败记录，保留原始外扩的需求下界与空闲上界，图中按手算精度显示 |
+
+## Step 8.2 开发集配对数据
+
+[数据字典](step82_results.md#数据字典)说明两个构建各自的运行环境、输入摘要、候选证据、完整试排、逐轮纳秒记录、顺序、分组与选择结果。样例见 [MSVC](../examples/step82/msvc/) 与 [GCC](../examples/step82/gcc/)。轻量模式的零明细行数不能解释为零次试排。

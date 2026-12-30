@@ -6,6 +6,7 @@
 
 #include <iomanip>
 #include <iostream>
+#include <string>
 
 namespace {
 using namespace hcds;
@@ -76,10 +77,30 @@ void compare(const step6::Input& input) {
     rule("planned", Rule::PlannedOrder);
     rule("no_slots", Rule::IgnoreSlots);
 }
+
+// Build this same serializer against the pre-Step-8 tree and the current core.
+// Exercise the old default APIs without depending on any new output switches.
+void compare_pruning(const step6::Input& input) {
+    const auto& c = input.c;
+    const auto costs = c.costs();
+    record(c, "full", FullTcaHeftScheduler{}.schedule(c.dag, c.ps, c.net, costs));
+    auto level = [&](const char* name, PruningLevel value) {
+        record(c, name, SpTcaHeftScheduler{}.schedule(c.dag, c.ps, c.net, costs, value).schedule);
+    };
+    level("ordered", PruningLevel::Ordered);
+    level("lower", PruningLevel::NoQueue);
+    level("capacity", PruningLevel::Capacity);
+    level("slot", PruningLevel::SlotDeadline);
+}
 }  // namespace
 
-int main() {
+int main(int argc, char** argv) {
     std::ios::sync_with_stdio(false);
     std::cout << std::setprecision(17);
+    if (argc == 2 && std::string(argv[1]) == "--step82") {
+        for (unsigned seed : {6100u, 6101u}) step6::for_seed(seed, compare_pruning);
+        return 0;
+    }
+    if (argc != 1) return 2;
     for (unsigned seed = 0; seed < 10; ++seed) step6::for_seed(seed, compare);
 }
