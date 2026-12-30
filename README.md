@@ -18,6 +18,8 @@ Step 6 已完成[正式配对与独立留出验证](docs/step6_results.md)。800
 
 多级安全剪枝的主要收益来自第一级。第三级在 43 个输入中多排除 123 个位置，单独的耗时收益很小。联合评分在压力组 61 个可比前缀中准确估计了两个出口的完成时刻，仍有 4 次改放因未排任务争用计算槽而延长整图工期。适用条件见[相关工作与创新边界](docs/step7/related_work.md)和[规划书](docs/project_plan.md#开发顺序与验收)。
 
+**[Step 8.1 · 28 篇文献对照与投稿定位](docs/step81/README.md)**　经典过载检验已能识别原来的晚到输入反例。[跨两跳手算与小规模枚举](docs/step81/checks.md)进一步区分了上游等待、窗口判败和启用成本。下一步按 [Step 8.2](docs/experiment_plan.md#step-82-强对照与公平计时)建立强对照，检验能否更快生成与 Full 逐项相同的计划。
+
 **如何读结果**　HEFT 和 CPOP 用调用方提供的[有向带宽矩阵和发送端启动时间](docs/system_model.md#规划阶段的平均通信成本)做预测。评价以模拟器重放的 makespan 为准，宿主机调度耗时另计。[已有小图](docs/experiment_plan.md#预研与正式实验的边界)只用于验证思路。[冻结版本和输入](docs/step6_protocol.md)与[复现命令](examples/README.md#step-6-留出实验)可独立核查。模拟时间不代表真实集群实测。
 
 ## 先跑一次
