@@ -3,6 +3,7 @@
 #include "hcds/interval_calendar.h"
 #include "hcds/sp_tca_heft_scheduler.h"
 #include "placement_trial.h"
+#include "planning_routes.h"
 
 namespace hcds::detail {
 
@@ -27,7 +28,7 @@ public:
 
     std::vector<BoundedPosition> prepare(
         const Task& task, const std::vector<Input>& inputs, const ProcessorSet& ps,
-        const NetworkTopology& net, const TcaHeftResult& prefix,
+        PlanningRoutes& routes, const TcaHeftResult& prefix,
         const std::vector<IntervalCalendar>& slots) const;
 
     bool eliminate(TaskId task, const BoundedPosition&, std::optional<double> incumbent,

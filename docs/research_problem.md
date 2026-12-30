@@ -30,7 +30,9 @@
 
 [Step 8.1 查新](step81/README.md)已收窄 H2、H3。经典子集过载检验能判别原双例，恢复旧占用后仍有[等价解释](step81/windows.md)。[SEER 与理性估值](step81/adaptive.md)已分别研究新增删值预测与预期收益。优先验证从当前 Full 前缀构造更紧的多跳界是否值得，以及同样的严格判据在何种输入上能收回启用成本。仅有新名称、更多窗口或更高命中率均不足以支持创新。
 
-Step 8.2 建立公平计时，Step 8.8 按[独立验证的判读规则](experiment_plan.md#step-87-冻结与独立留出)选择论文主张。所有效率假设都以[逐步等价](algorithm_plan.md#step-8-决策等价的候选筛选)为前提。
+[Step 8.2 开发集](step82_results.md)已按预定规则选定 capacity。160 个主组输入上，capacity 相对 Full 的配对时间比 T(Full)/T(capacity) 中位数为 MSVC 1.284、GCC 1.108。与仅下界直接比较，T(lower)/T(capacity) 仅 1.007、1.002。小图探针上均有减速。后续应优先解释各级都要支付的寻路与准备成本，H1～H4 仍待验证。
+
+Step 8.8 按[独立验证的判读规则](experiment_plan.md#step-87-冻结与独立留出)选择论文主张。所有效率假设都以[逐步等价](algorithm_plan.md#step-8-决策等价的候选筛选)为前提。
 
 ### 为什么单列 Step 8.9
 

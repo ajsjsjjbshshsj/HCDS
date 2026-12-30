@@ -1,4 +1,4 @@
-"""Optional local check against the exact pre-Step-6 Git tree, with no branch switches."""
+"""Check the historical core without switching branches. Step 8.2 uses only development inputs."""
 import argparse
 import csv
 import hashlib
@@ -10,11 +10,13 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "4e959005541a1b83988d8a7f2ac87e55281ca3f5"
+PRE_STEP8 = "f66f6134528a9a2aa768fdbdc3776a0e9f2c2841"
 
 
-def compare(directory):
+def compare(directory, step82=False):
+    base = PRE_STEP8 if step82 else BASE
     directory.mkdir(parents=True, exist_ok=False)
-    tree = subprocess.check_output(["git", "archive", "--format=zip", BASE, "cpp/src", "cpp/include"], cwd=ROOT)
+    tree = subprocess.check_output(["git", "archive", "--format=zip", base, "cpp/src", "cpp/include"], cwd=ROOT)
     with zipfile.ZipFile(io.BytesIO(tree)) as archive:
         archive.extractall(directory / "original")
     project = """cmake_minimum_required(VERSION 3.16)
@@ -41,15 +43,18 @@ endforeach()
                     "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_TRY_COMPILE_CONFIGURATION=Release",
                     f"-DROOT={ROOT.as_posix()}"], check=True)
     subprocess.run(["cmake", "--build", build, "--parallel", "5"], check=True)
+    split = "dev" if step82 else "holdout"
+    methods = (("full", "ordered", "lower", "capacity", "slot") if step82 else
+               ("full", "no_queue", "slot", "joint", "x_only", "j_only", "planned", "no_slots"))
     with (ROOT / "examples/step6/manifest.csv").open(encoding="ascii") as f:
-        ids = {r["case"] for r in csv.DictReader(f) if r["split"] == "holdout"}
-    expected = {(i, m) for i in ids for m in ("full", "no_queue", "slot", "joint", "x_only",
-                                               "j_only", "planned", "no_slots")}
+        ids = {r["case"] for r in csv.DictReader(f) if r["split"] == split}
+    expected = {(i, m) for i in ids for m in methods}
     signatures = {}
     for name in ("original", "current"):
         seen = set()
         exe = name + (".exe" if sys.platform == "win32" else "")
-        with subprocess.Popen([build / exe], stdout=subprocess.PIPE) as proc:
+        command = [build / exe] + (["--step82"] if step82 else [])
+        with subprocess.Popen(command, stdout=subprocess.PIPE) as proc:
             for line in proc.stdout:
                 case, method, row = line.split(b",", 2)
                 key = (case.decode("ascii"), method.decode("ascii"))
@@ -59,10 +64,12 @@ endforeach()
                 seen.add(key)
         if proc.returncode or seen != expected:
             raise RuntimeError(f"incomplete {name} run")
-    print(f"verified {len(signatures)} plans and replays against {BASE}")
+    print(f"verified {len(signatures)} plans and replays against {base}")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="fresh scratch directory")
-    compare(parser.parse_args().directory.resolve())
+    parser.add_argument("--step82", action="store_true", help="compare the five planners on development cases")
+    args = parser.parse_args()
+    compare(args.directory.resolve(), args.step82)

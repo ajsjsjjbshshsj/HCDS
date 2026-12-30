@@ -28,13 +28,18 @@ inline void same_transfers(const std::vector<TransferRecord>& a, const std::vect
     }
 }
 
-inline void identical_commits_and_replay(const TcaHeftResult& a, const SimulationResult& s,
-                                         const TcaHeftResult& b, const SimulationResult& t) {
+// 轻量输出仍保留所有获选字段。候选明细的形状单独检查。
+inline void identical_commits(const TcaHeftResult& a, const TcaHeftResult& b) {
     auto plan = [](const auto& r) {
         return std::tie(r.plan.processor_for_task, r.plan.execution_order, r.upward_ranks,
                         r.scheduling_order, r.data_ready_times, r.start_times, r.finish_times,
                         r.predicted_makespan);
     };
+    check(plan(a) == plan(b), "plan changed");
+    same_transfers(a.reservations, b.reservations);
+}
+
+inline void identical_replay(const SimulationResult& s, const SimulationResult& t) {
     auto totals = [](const auto& r) {
         return std::tie(r.makespan_s, r.total_computation_time_s,
                         r.total_communication_service_time_s, r.total_link_wait_time_s);
@@ -43,28 +48,39 @@ inline void identical_commits_and_replay(const TcaHeftResult& a, const Simulatio
         return std::tie(x.task_id, x.processor_id, x.execution_time_s, x.state, x.ready_time_s,
                         x.start_time_s, x.finish_time_s);
     };
-    check(plan(a) == plan(b) && a.trials.size() == b.trials.size(), "plan changed");
     check(totals(s) == totals(t) && s.tasks.size() == t.tasks.size(), "totals changed");
     for (TaskId i = 0; i < s.tasks.size(); ++i) {
         check(task(s.tasks[i]) == task(t.tasks[i]), "task changed");
     }
-    same_transfers(a.reservations, b.reservations);
     same_transfers(s.transfers, t.transfers);
+}
+
+inline void identical_commits_and_replay(const TcaHeftResult& a, const SimulationResult& s,
+                                         const TcaHeftResult& b, const SimulationResult& t) {
+    identical_commits(a, b);
+    check(a.trials.size() == b.trials.size(), "trial shape changed");
+    identical_replay(s, t);
 }
 
 inline auto trial_key(const hcds::ProcessorTrial& x) {
     return std::tie(x.processor_id, x.data_ready_time_s, x.start_time_s, x.finish_time_s);
 }
 
-inline void identical(const TcaHeftResult& a, const SimulationResult& s,
-                      const TcaHeftResult& b, const SimulationResult& t) {
-    identical_commits_and_replay(a, s, b, t);
-    for (TaskId i = 0; i < s.tasks.size(); ++i) {
+inline void identical_trials(const TcaHeftResult& a, const TcaHeftResult& b) {
+    check(a.trials.size() == b.trials.size(), "trial shape changed");
+    for (TaskId i = 0; i < a.trials.size(); ++i) {
         check(a.trials[i].size() == b.trials[i].size(), "trial count");
         for (std::size_t j = 0; j < a.trials[i].size(); ++j) {
             check(trial_key(a.trials[i][j]) == trial_key(b.trials[i][j]), "trial changed");
         }
     }
+}
+
+inline void identical(const TcaHeftResult& a, const SimulationResult& s,
+                      const TcaHeftResult& b, const SimulationResult& t) {
+    identical_commits_and_replay(a, s, b, t);
+    check(a.trials.size() == s.tasks.size(), "missing trials");
+    identical_trials(a, b);
 }
 
 }  // namespace test

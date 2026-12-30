@@ -16,7 +16,7 @@ PruningPass::PruningPass(PruningLevel level, bool audit_enabled, std::size_t lin
 
 std::vector<BoundedPosition> PruningPass::prepare(
     const Task& task, const std::vector<Input>& inputs, const ProcessorSet& ps,
-    const NetworkTopology& net, const TcaHeftResult& prefix,
+    PlanningRoutes& routes, const TcaHeftResult& prefix,
     const std::vector<IntervalCalendar>& slots) const {
     std::vector<BoundedPosition> positions;
     positions.reserve(ps.size());
@@ -37,7 +37,7 @@ std::vector<BoundedPosition> PruningPass::prepare(
             double arrival = prefix.finish_times[input.source];
             if (from != p && input.bytes > 0) {
                 const auto source = ps.get_processor(from).network_node_id;
-                auto route = net.find_route(source, target, input.bytes);
+                auto route = routes.find(source, target, input.bytes);
                 if (!route) {
                     reached = false;
                     break;
@@ -46,7 +46,7 @@ std::vector<BoundedPosition> PruningPass::prepare(
                 pos.inputs.push_back({std::move(*route), arrival, input.bytes});
                 // 与 Full 使用完全相同的逐跳加法次序，不能一次性加路径总长。
                 for (const auto id : pos.inputs.back().route.links) {
-                    const double t = net.get_link(id).service_time_s(input.bytes);
+                    const double t = routes.topology.get_link(id).service_time_s(input.bytes);
                     if (t == 0) zero = true;
                     else shortest = std::min(shortest, t);
                     arrival += t;
@@ -130,6 +130,7 @@ bool PruningPass::eliminate(TaskId task, const BoundedPosition& pos, std::option
     ++counts.feasible;
     if (row.action == Screening::Evaluated && level_ >= PruningLevel::NoQueue && upper) {
         const double u = *upper;
+        if (record_) row.checks = 1;
         if (pos.lower > up(u)) {
             row.action = Screening::LowerBound;
         } else if (pos.lower > u || !std::isfinite(up(u))) {
@@ -137,12 +138,15 @@ bool PruningPass::eliminate(TaskId task, const BoundedPosition& pos, std::option
             row.action = Screening::NumericFallback;
         } else if (level_ >= PruningLevel::Capacity && !pos.inputs.empty()) {
             const double loose = latest_upper(u, pos.duration);
+            if (record_) row.checks = 2;
             row.action = check_capacity(pos, loose, up(u) - u, net, links, Screening::Capacity, row.proof);
             if (row.action == Screening::Evaluated && level_ == PruningLevel::SlotDeadline) {
+                if (record_) row.checks = 3;
                 const auto tight = slot.latest_start_upper(u, pos.duration);
                 if (!tight) {
                     row.action = Screening::NumericFallback;
                 } else if (*tight < loose) {
+                    if (record_) row.checks = 4;
                     row.action = check_capacity(pos, *tight, up(u) - u, net, links,
                                                 Screening::SlotDeadline, row.proof);
                 }

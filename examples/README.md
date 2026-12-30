@@ -110,7 +110,7 @@ Visual Studio 多配置构建的程序路径为 `build/Release/step52_ablation.e
 
 ## Step 6 留出实验
 
-[冻结协议](../docs/step6_protocol.md)对应 [c05ce1f](https://github.com/ajsjsjjbshshsj/HCDS/commit/c05ce1f8552f02b19ec82496d56bcad06265743f)。使用包含本阶段全部工具的版本，从仓库根目录构建。Windows 在 MSVC 开发环境中运行，其他平台使用 C++17 工具链。多配置生成器可将传给脚本的 build 改成 build/Release。
+[冻结协议](../docs/step6_protocol.md)对应 [c05ce1f](https://github.com/ajsjsjjbshshsj/HCDS/commit/c05ce1f8552f02b19ec82496d56bcad06265743f)。旧冻结摘要包含源码与 CMake 配置。下列历史复现命令需在 Step 8 前的匹配版本（如 f66f613）中运行，从仓库根目录构建。Windows 在 MSVC 开发环境中运行，其他平台使用 C++17 工具链。多配置生成器可将传给脚本的 build 改成 build/Release。
 
 ```bash
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TRY_COMPILE_CONFIGURATION=Release
@@ -155,3 +155,9 @@ python -B -m pytest -p no:cacheprovider -q
 ```
 
 对应[复核表字段](../docs/data_schema.md#step-7-复核表)、[原始计时](step6/holdout/)、[论文与反例](../docs/step7/README.md)。全部 C++ 验证仍须运行 CTest。逐例记录不能单独重现被筛掉位置的所有内部状态。
+
+## Step 8.2 开发集公平计时
+
+[结果和复现指南](../docs/step82_results.md) · [计时协议](../docs/step82_protocol.md) · [归档数据](step82/)
+
+用 `python -B examples/verify_step82.py examples/step82/msvc` 和 `python -B examples/verify_step82.py examples/step82/gcc` 从封存记录重建。另开计时用 `python -B examples/step82.py build-step82 build-step82/local`，需单配置 Release 和新输出目录。该入口不接受留出种子。
