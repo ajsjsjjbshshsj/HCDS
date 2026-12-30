@@ -12,9 +12,11 @@ Step 5.1 已实现[竞争任务 X 改放与评分消融](docs/step51_results.md)
 
 Step 5.2 已实现 [SP-TCA-HEFT 多级安全剪枝](docs/step52_results.md)。229 个开发输入上，全部提交、预约与独立重放和原 Full 一致。试排减少 67.23%，96 个分层 DAG 的调度耗时中位数下降，旧小图多数更慢。
 
-**[后续规划](docs/project_plan.md#开发顺序与验收)**　Step 6 将在独立留出集分别评价调度质量与宿主机开销。
+Step 6 已完成[正式配对与独立留出验证](docs/step6_results.md)。800 个通用与同步图中，联合评分未触发，未观察到工期改善。等价剪枝减少 78.84% 的完整试排，宿主机配对加速比中位数为 MSVC 1.327 倍、GCC 1.213 倍。另列 80 个压力案例，保留 4 次改放退化。
 
-**如何读结果**　HEFT 和 CPOP 用调用方提供的[有向带宽矩阵和发送端启动时间](docs/system_model.md#规划阶段的平均通信成本)做预测。评价以模拟器重放的 makespan 为准，宿主机调度耗时另计。[已有小图](docs/experiment_plan.md#预研与正式实验的边界)只用于验证思路。项目尚无 Full 或候选算法的正式性能结果，模拟时间不代表真实集群实测。
+**[后续规划](docs/project_plan.md#开发顺序与验收)**　Step 7 从原始表重建证据，准备论文和复试答辩。
+
+**如何读结果**　HEFT 和 CPOP 用调用方提供的[有向带宽矩阵和发送端启动时间](docs/system_model.md#规划阶段的平均通信成本)做预测。评价以模拟器重放的 makespan 为准，宿主机调度耗时另计。[已有小图](docs/experiment_plan.md#预研与正式实验的边界)只用于验证思路。[冻结版本和输入](docs/step6_protocol.md)与[复现命令](examples/README.md#step-6-留出实验)可独立核查。模拟时间不代表真实集群实测。
 
 ## 先跑一次
 

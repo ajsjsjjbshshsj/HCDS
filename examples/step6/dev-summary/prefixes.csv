@@ -1,0 +1,5 @@
+group,n,comparable,reversed_cases,exposed_cases,chain_cases,independent_diff,diff_x_only,diff_j_only,diff_planned,diff_no_slots,better_better,better_equal,better_worse,equal_better,equal_equal,equal_worse,worse_better,worse_equal,worse_worse
+A,96,0,54,48,47,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+primary,160,0,88,94,89,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+B,64,0,34,46,42,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+C,16,8,8,12,12,4,4,0,8,0,4,0,4,0,0,0,0,0,0

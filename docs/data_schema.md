@@ -70,3 +70,24 @@
 - [counts.csv](../examples/step52/counts.csv) 按 case 和 mode 关联。feasible 为 Full 的可行位置数，trials 为实际完整试排次数。lower、capacity、slot 是按首次命中计数的互斥淘汰数，zero 与 numeric 是已计入 trials 的零时长和数值不确定回退。min_loss_s 为所有被剪位置在 Full 中的 EFT 减去当时 U 的最小值，单位秒，必须严格为正，无剪枝留空。
 - [proofs.csv](../examples/step52/proofs.csv) 只保留四张定向图的 J，按 case、mode 和访问顺序排列。task、processor 为位置，action 为 evaluated、zero、numeric 或对应的淘汰层级。L_s 是排序下界，U_s 是试排前的当前最佳值，首次为空。full_eft_s 从独立的 Full 读取，只用于复核。容量证据另列 link、deadline_s、begin_s、end_s、demand_lower_s 和 free_upper_s，依次为链路 ID、最晚计算起点上界、窗口两端、需求下界及容量上界。时间均用秒，缺失证据留空。
 - [timings.csv](../examples/step52/timings.csv) 与 [timings_gcc.csv](../examples/step52/timings_gcc.csv) 分别来自 MSVC 与 GCC。每个 case、mode 的 t1_ns 至 t5_ns 是五次独立调度耗时，median_ns 是中位数，单位纳秒。工具本机重跑时只写 timings.csv。带 `--verify-only` 时只生成前三张确定性表。
+
+## Step 6 配对实验输出
+
+[冻结清单](../examples/step6/manifest.csv)以 case 为键，split 区分 legacy、dev 与 holdout。family A、B 是正式研究的两类输入，C 是额外的压力测试。shape、topology、rounds、seed、target、ccr 分别为图形、拓扑、同步轮数、种子、目标和实际通信计算比。C 的 target=0 代表未缩放。processors、tasks、edges、links 是规模，rank_bandwidth 单位 B/s。sha256 是规范输入摘要，duplicate_of 非空者从实验剔除。legacy 只用于查重。冻结源文件键和值见 [frozen.json](../examples/step6/frozen.json)，不包含本轮结果。
+
+[开发记录](../examples/step6/dev/)和[留出记录](../examples/step6/holdout/)按 case 关联，策略列为 mode。秒、B、MI、十进制 MB 沿用系统模型，宿主机时间另用纳秒。空字段表示不适用。数据表均使用 UTF-8 兼容的 ASCII 标签和逗号分隔，ID 从 0 开始。
+
+| 原始表 | 读取方法 |
+|---|---|
+| runs.csv | 每输入每策略一行。planned_s、makespan_s 区分计划和模拟工期。compute_s、service_s、wait_s 分别是累计计算、通信服务和排队。utilization、peak 是含空闲链路的平均利用率与最高单链路利用率。trials 仅对 TCA 系列记录完整候选数。first_diff 按 Full 放置次序记录首个处理器不同的任务 ID |
+| controls.csv | 五个固定触发策略、shared 及只观测的 fixed。projections 是尝试的额外投影数，triggered 为至少尝试一次的任务数，compared 是两案都可用的次数，moved 是建议改放数。后 13 列按 PlacementReason 声明次序统计互斥结果，含不满足出口条件、跳数、无竞争、多竞争者、对端非汇合出口、同刻、无反转、本地不可行、槽冲突、溢出、持平、无收益和改放。accepted 与 moved 相同，fixed 只给建议 |
+| pruning.csv | 四级相对 Full 的逐例计数及最小落败秒数，沿用 Step 5.2 counts.csv 的定义 |
+| diagnostics.csv | 原 Full 发生服务交换的链路数量、存在暴露等待的汇合输入数、其中位于完工追溯链上的数量，以及 joint 相对 x_only 首次改放分歧的任务 ID |
+| pairs.csv | case 与 step 标识 Full 的固定前缀。x、j、a、b 和 link 是任务与链路 ID，default_p、local_p 是两个处理器。prefix、keep_slots、local_slots 逐槽用方括号列出任务次序。rf、re 是 X 和 J 输入预计申请时刻。plan_f、plan_e、corrected_f、corrected_e 用竖线分隔两端。planned、keep、local、free、free_local 分别为原计划、修正后的保留与改放、忽略槽等待的保留与改放，后缀 x、j 表示完成时刻。other 是其余已排任务最晚结束。keep_q、local_q 是联合评分，五个策略列用 1 表示改放。keep_end 和 local_end 对应两个出口重放完成时刻，keep_s 与 local_s 是从相同前缀排完后缀的模拟工期 |
+| events.csv | 仅保留相对 Full 改变映射的改放策略和对应原 Full。task 行记录计算任务及处理器，hop 行记录目标、源、链路和跳号。planned_start、planned_end 为计划区间，ready、start、end 为实际就绪或逐跳申请、启动和结束 |
+| strict.csv | 逐任务 ID 按顺序列出严格在线策略的处理器 ID 与启动秒数，以等号分隔，每项以竖线结束 |
+| links.csv | 每个输入每策略的有向链路 ID 与忙碌秒数，以等号分隔，每项以竖线结束。省略项忙碌时间为 0，分母仍包含全部链路。单链路利用率除以本行对应工期 |
+| timings.csv、timings_gcc.csv | 分别为 MSVC 与 GCC 各静态方法五次原始纳秒计时 t1_ns 至 t5_ns 以及 median_ns。单机新运行只写 timings.csv。严格在线组没有独立决策计时 |
+| failures.csv | case 与失败说明。仅有表头表示没有失败。当前流程遇到核验失败即停止计时，禁止使用不完整结果 |
+
+[汇总表](../examples/step6/summary/)的 primary 仅为 A+B。quality 相对 HEFT，contrasts 按 baseline 和 mode 比较工期，overhead 相对 Full 比较静态调度耗时，timing 另给分级剪枝及相邻层级，triggers 汇总触发与原因，prefixes 的九个组合列依次用预测方向和实际方向命名。n 是有效配对数，missing 为缺失数。better、equal、worse 对应被测组更短、相等、更长。比值为基准除以被测，delta 为基准减被测，gain 为 delta 除以基准。worst_case 按最小比值选，worst_delta_case 按最小绝对单位差值选。q1、q3 是配对值第 25、75 百分位。汇总时间与原表使用相同单位。详见[汇总程序](../examples/summarize_step6.py)。

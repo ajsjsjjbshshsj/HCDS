@@ -421,6 +421,12 @@ auto replay = hcds::Simulator{}.run(dag, ps, net, sp.schedule.plan);
 - `SpTcaHeftResult.schedule` 沿用 TcaHeftResult，只有 `trials` 缩减到实际试排的位置，仍按处理器 ID 排列。被跳过者没有模拟的 EFT。计数见 `counts`，其中 `feasible = evaluated + by_lower_bound + by_capacity + by_slot`，两类 fallback 均计入 evaluated。
 - 设 `record_audit=true` 后，`audit` 按访问次序保存任务、处理器、下界、当时的 U 与处理结果。每步首次 U 为空。仅容量和计算空隙剪枝附带 `CapacityProof`，包含链路、启动截止上界、窗口、需求下界与容量上界。它们只用于解释筛选。参见[分级复现](step52_results.md)。
 
+### Step 6 消融与同前缀观测
+
+- `full_topological_control(dag, ps, net, costs)` 返回 TcaHeftResult，只改变任务顺序。`JointPlacementScheduler` 另可传 `PlacementRule::SharedOnly`，放宽触发筛选，沿用真实完整试排和原提交规则。
+- `inspect_full_prefixes(dag, ps, net, costs, rule)` 返回 JointPlacementResult。`decisions` 为规则在每个 Full 前缀上的建议，`schedule` 始终为原 Full 的提交结果。传 Disabled 抛 `std::invalid_argument`。各规则从头运行的结果直接调用调度器取得。
+- [实验入口与冻结检查](../examples/README.md#step-6-留出实验)使用独立输出目录。静态策略和严格运行时 FCFS 的计时口径见[实验协议](step6_protocol.md)。
+
 ## 17. 异常约定
 
 | 异常 | 常见原因 |
@@ -448,7 +454,8 @@ auto replay = hcds::Simulator{}.run(dag, ps, net, sp.schedule.plan);
 | `hcds/cpop_scheduler.h` | 经典 CPOP 规划及原论文矩阵入口 |
 | `hcds/tca_heft_scheduler.h` | 拓扑无排队对照、Full TCA-HEFT、逐位置试排和计划预约 |
 | `hcds/schedule_diagnostics.h` | 固定槽序逐跳对齐、输入等待、链路首对反转和终点回溯 |
-| `hcds/joint_placement.h` | X 改放、四种消融、关闭机制与单步改放对照 |
+| `hcds/joint_placement.h` | X 改放、五种消融、关闭机制与单步改放对照 |
+| `hcds/placement_controls.h` | 稳定拓扑序对照与只读 Full 前缀观测 |
 | `hcds/sp_tca_heft_scheduler.h` | SP-TCA-HEFT、筛选级别与剪枝记录 |
 | `hcds/fcfs_scheduler.h` | 静态 FCFS、严格运行时 FCFS |
 | `hcds/simulator.h` | 固定映射模拟器 |
