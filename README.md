@@ -4,7 +4,9 @@
 
 **当前进度**　Step 1–3 已实现任务 DAG 与环检测、异构处理器与内存检查、有向网络静态路由，以及计算和逐跳传输的离散事件模拟。Step 4.1 支持静态 FCFS 和严格运行时 FCFS。Step 4.2 已实现经典 HEFT 的[平均计算成本与静态通信成本](cpp/src/scheduling_cost.cpp)、[向上秩与按秩排序](cpp/src/task_rank.cpp)、[插空放置](cpp/src/heft_scheduler.cpp)和固定槽序重放。Step 4.3 已复现[经典 CPOP](docs/algorithm_plan.md#step-43-经典-cpop)，按双向秩选出一条关键路径并固定其处理器。
 
-**[后续规划](docs/project_plan.md#开发顺序与验收)**　下一步 Step 4.4 将建立拓扑无排队对照与 Full TCA-HEFT，随后在 [Step 4.5](docs/experiment_plan.md#step-45-诊断验收) 核对计划和重放的链路服务顺序，查清哪些等待推迟了汇合与整图完成。Step 5.1 据此选择一项放置改动。Step 5.2 单独验证安全剪枝能否保持原 Full 的调度结果并减少宿主机决策耗时。
+Step 4.4 已实现[拓扑无排队对照与 Full TCA-HEFT](docs/algorithm_plan.md#step-44-的两组通信对照)。两组按同一规则选路，Full 额外为每个候选处理器试排共享链路。
+
+**[后续规划](docs/project_plan.md#开发顺序与验收)**　下一步在 [Step 4.5](docs/experiment_plan.md#step-45-诊断验收) 核对计划和重放的链路服务顺序，查清哪些等待推迟了汇合与整图完成。Step 5.1 据此选择一项放置改动。Step 5.2 单独验证安全剪枝能否保持原 Full 的调度结果并减少宿主机决策耗时。
 
 **如何读结果**　HEFT 和 CPOP 用调用方提供的[有向带宽矩阵和发送端启动时间](docs/system_model.md#规划阶段的平均通信成本)做预测。评价以模拟器重放的 makespan 为准，宿主机调度耗时另计。[已有小图](docs/experiment_plan.md#预研与正式实验的边界)只用于验证思路。项目尚无 Full 或候选算法的正式性能结果，模拟时间不代表真实集群实测。
 
@@ -34,7 +36,9 @@ ctest --test-dir build -C Release --output-on-failure
 
 Linux/macOS 下运行 `./build/hcds`。使用 Visual Studio 多配置生成器时，配置改用 `cmake -S . -B build-vs`，构建与测试也用 `build-vs`，运行 `.\build-vs\Release\hcds.exe`。不同生成器使用不同构建目录。CMake 3.16–3.19 可在构建目录内执行 `ctest -C Release --output-on-failure`。
 
-预期 CTest 共 16 项通过。用 `ctest --test-dir build -C Release -R interval_calendar -V` 查看[处理器插空示例](cpp/tests/test_interval_calendar.cpp)，预期输出 `Earliest slot: [15, 19)`。
+预期 CTest 共 19 项通过。用 `ctest --test-dir build -C Release -R interval_calendar -V` 查看[处理器插空示例](cpp/tests/test_interval_calendar.cpp)，预期输出 `Earliest slot: [15, 19)`。
+
+用 `ctest --test-dir build -C Release -R "tca_" -V` 复核[手算例](cpp/tests/test_tca_heft.cpp)和[候选差分](cpp/tests/test_tca_differential.cpp)。`tca_heft_demo` 向标准输出写出[计划与重放的 CSV](examples/tca_heft_trace.csv)。[示例说明](examples/README.md#step-44-计划与重放时间线)解释 Full 为何预测 15 s，固定槽序重放却要 17 s。
 
 用 `ctest --test-dir build -C Release -R heft -V` 查看[HEFT 放置示例](cpp/tests/test_heft.cpp)，预期输出 `HEFT planned / ordered / mapping-only: 9 / 9 / 11 s`、`HEFT chain makespan: 3 s` 与 `HEFT insertion start: 0 s`。[手算时间线](docs/algorithm_plan.md#heft-放置与模拟回放的两个手算用例)解释了同一映射下的 2 s 差异。
 
@@ -89,7 +93,7 @@ Makespan = 7.5 s
 
 `Simulator{}.run(dag, processors, topology, plan)` 接受按 TaskId 索引的 `plan.processor_for_task`。返回的 [SimulationResult](cpp/include/hcds/simulation_types.h) 按任务 ID 给出就绪、开始、结束与计算时长，按源任务 ID 和出边插入顺序给出路径与逐跳区间，并分别汇总计算、链路服务和等待时间。空图的四项指标均为 0。
 
-单线程模拟时钟从 0 s 开始。每轮先收齐轮初已有的同刻完成事件，再按固定顺序预约当前跳、处理交付、更新就绪状态。每个空闲槽至多启动一个任务。仅传映射时按（就绪时间，任务 ID）选取。HEFT 和 CPOP 的 `plan.execution_order` 固定每台处理器插空后的顺序，队首未就绪时该槽等待，实际启动可以早于或晚于预测。各槽在模拟时间上同时启动。零时长跳和零工作量任务产生的完成事件在同一时刻的下一轮处理，不抢占已启动任务。重复到这一时刻没有待处理事件为止。链路独占左闭右开区间，可插入空隙。详见[系统模型与 Step 3.1 审查记录](docs/system_model.md)。模拟器不选择处理器，不动态改路，也不模拟协议栈。
+单线程模拟时钟从 0 s 开始。每轮先收齐轮初已有的同刻完成事件，再按固定顺序预约当前跳、处理交付、更新就绪状态。每个空闲槽至多启动一个任务。仅传映射时按（就绪时间，任务 ID）选取。HEFT、CPOP 与两种拓扑对照的 `plan.execution_order` 固定每台处理器插空后的顺序，队首未就绪时该槽等待，实际启动可以早于或晚于预测。各槽在模拟时间上同时启动。零时长跳和零工作量任务产生的完成事件在同一时刻的下一轮处理，不抢占已启动任务。重复到这一时刻没有待处理事件为止。链路独占左闭右开区间，可插入空隙。详见[系统模型与 Step 3.1 审查记录](docs/system_model.md)。模拟器不选择处理器，不动态改路，也不模拟协议栈。
 
 ## 目录与阅读顺序
 
@@ -105,6 +109,7 @@ Makespan = 7.5 s
 | [事件循环](cpp/src/simulator.cpp) | 观察同刻完成、预约和启动之间的顺序 |
 | [集成测试](cpp/tests/test_simulator.cpp) | 跟踪共享瓶颈、传输等待和完全相同的重复运行 |
 | [HEFT 放置](cpp/src/heft_scheduler.cpp) | 按向上秩选 EFT 最小的可行处理器，并允许插入已有空隙 |
+| [两种拓扑对照](cpp/src/tca_heft_scheduler.cpp) | [接口和试排记录](docs/api_reference.md#16-两种拓扑对照)涵盖各可行处理器的预计时刻和 Full 获选的逐跳预约 |
 | [CPOP 放置](cpp/src/cpop_scheduler.cpp) | 按双向秩确定关键路径，固定关键处理器，其余任务按插入式 EFT 选择。见[调用与结果字段](docs/api_reference.md#15-经典-cpop) |
 | [examples](examples/README.md) | 手算、边界情形与练习 |
 | [docs](docs/408_mapping.md) | 408 复盘、[研究问题](docs/research_problem.md)、[系统模型](docs/system_model.md)、[算法计划](docs/algorithm_plan.md)、[实验计划](docs/experiment_plan.md)、[接口速查](docs/api_reference.md) |

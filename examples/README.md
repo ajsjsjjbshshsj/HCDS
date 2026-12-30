@@ -69,3 +69,19 @@ cmake --build build-vs --config Release
 ctest --test-dir build-vs -C Release --output-on-failure
 .\build-vs\Release\hcds_network_tests.exe
 ```
+
+## Step 4.4 计划与重放时间线
+
+从项目根目录按[构建说明](../README.md#先跑一次)完成编译。用 Ninja 时运行 `./build/tca_heft_demo > build/trace.csv`，Windows PowerShell 可用 `.\build\tca_heft_demo.exe | Set-Content -Encoding ascii build/trace.csv`。结果应与[样例 CSV](tca_heft_trace.csv)一致。[字段定义](../docs/data_schema.md#step-44-计划与重放输出)区分计划和重放、计算和逐跳记录。
+
+[示例](tca_heft_demo.cpp)按 ID 0 到 4 建立 A、B、C、D、J。三个生产者的工作量为 8、8、16 MI，分别需要 1 MB。D 和 J 为 8、1 MI，均需 2 MB。三台 4 MI/s、1 MB 的处理器共用发送端，唯一的 1 MI/s、2 MB 处理器 P3 位于接收端。两条平行链路均为 1 B/s、零时延，静态选路固定选第一条。C→D、A→J、B→J 各传 2 B。
+
+先按 `commit_index` 读 Full 的计划跳，再按 `start_s` 比较链路服务顺序。最后看 P3 的 `slot_index`。
+
+| 记录 | 链路 0 的服务区间 | P3 的计算区间 | 工期 |
+|---|---|---|---:|
+| Full 规划 | A [2,4)、C [4,6)、B [6,8) | D [6,14)、J [14,15) | 15 s |
+| Full 固定槽序重放 | A [2,4)、B [4,6)、C [6,8) | D [8,16)、J [16,17) | 17 s |
+| 无排队对照重放 | A [2,4)、B [4,6)、C [6,8) | J [6,7)、D [8,16) | 16 s |
+
+Full 先提交 C，后提交的 A 正好插进 C 之前。重放时 B 先于 C 申请链路，D 的输入到达从 6 s 延至 8 s。J 的输入虽提前到齐，仍需等待本槽的 D 完成。另用 `ctest --test-dir build -C Release -R "^tca_heft$" -V` 验证去掉 Full 槽序的对照，预期 `Full plan / ordered / mapping-only: 15 / 17 / 16 s`。
