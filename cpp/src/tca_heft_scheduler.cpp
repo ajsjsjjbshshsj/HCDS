@@ -1,6 +1,7 @@
 #include "hcds/tca_heft_scheduler.h"
 
 #include "hcds/interval_calendar.h"
+#include "hcds/placement_controls.h"
 #include "hcds/task_rank.h"
 #include "placement_trial.h"
 #include "pruning.h"
@@ -142,16 +143,18 @@ struct PlacementStudy {
     PlacementRule rule;
     std::vector<PlacementDecision> decisions;
     std::optional<TaskId> force_local;
+    bool observe_only = false;
 };
 
 TcaHeftResult plan_tasks(const Dag& dag, const ProcessorSet& processors,
                          const NetworkTopology& topology, const StaticCommunicationCosts& costs,
                          Queueing queueing, PlacementStudy* study = nullptr,
-                         detail::PruningPass* pruning = nullptr) {
+                         detail::PruningPass* pruning = nullptr, bool topological = false) {
     validate_processor_network_mapping(processors, topology);
     TcaHeftResult result;
     result.upward_ranks = compute_upward_ranks(dag, processors, costs);
-    result.scheduling_order = order_by_upward_ranks(dag, result.upward_ranks);
+    result.scheduling_order = topological ? dag.topological_order()
+                                         : order_by_upward_ranks(dag, result.upward_ranks);
     const auto inputs = collect_inputs(dag);
     const auto n = inputs.size();
     result.plan.processor_for_task.resize(n);
@@ -211,7 +214,7 @@ TcaHeftResult plan_tasks(const Dag& dag, const ProcessorSet& processors,
             if (study->force_local && !decision.comparison) {
                 throw std::invalid_argument("no isolated placement pair for requested task");
             }
-            if (study->force_local || decision.reason == PlacementReason::Moved) {
+            if (!study->observe_only && (study->force_local || decision.reason == PlacementReason::Moved)) {
                 // 只提交原始本地试排。X 的唯一输入来自同机，不新增传输。
                 best = Candidate{decision.comparison->local.trial, {}};
             }
@@ -266,6 +269,20 @@ JointPlacementResult JointPlacementScheduler::schedule(
     }
     PlacementStudy study{rule, {}, std::nullopt};
     study.decisions.reserve(dag.tasks().size());
+    auto plan = plan_tasks(dag, ps, net, costs, Queueing::Reserve, &study);
+    return {std::move(plan), std::move(study.decisions)};
+}
+
+TcaHeftResult full_topological_control(const Dag& dag, const ProcessorSet& ps,
+                                         const NetworkTopology& net, const StaticCommunicationCosts& costs) {
+    return plan_tasks(dag, ps, net, costs, Queueing::Reserve, nullptr, nullptr, true);
+}
+
+JointPlacementResult inspect_full_prefixes(const Dag& dag, const ProcessorSet& ps,
+                                          const NetworkTopology& net, const StaticCommunicationCosts& costs,
+                                          PlacementRule rule) {
+    if (rule == PlacementRule::Disabled) throw std::invalid_argument("no decision rule to inspect");
+    PlacementStudy study{rule, {}, std::nullopt, true};
     auto plan = plan_tasks(dag, ps, net, costs, Queueing::Reserve, &study);
     return {std::move(plan), std::move(study.decisions)};
 }

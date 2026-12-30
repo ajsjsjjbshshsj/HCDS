@@ -107,3 +107,31 @@ python -B examples/summarize_step52.py build/local52 --incremental
 Visual Studio 多配置构建的程序路径为 `build/Release/step52_ablation.exe`。成功输出 `verified 229 cases x 4 variants vs Full` 和 `timed 5725 schedules`。请用新的输出目录，保留仓库中的[原始参考表](step52/)。
 
 省略汇总脚本的目录参数读取 MSVC 记录，加 `--gcc` 读取另一份参考计时。在 [proofs.csv](step52/proofs.csv) 找 gap 的 P5，第二级仍完整试排，第三级将输入截止时间从约 8 s 收紧至 5 s，排除原 EFT 为 12 s 的位置。再查 late_tie，P4 在 P5 后试排，均为 10 s 时 P4 获选。参见[实验报告](../docs/step52_results.md)。
+
+## Step 6 留出实验
+
+[冻结协议](../docs/step6_protocol.md)对应 [c05ce1f](https://github.com/ajsjsjjbshshsj/HCDS/commit/c05ce1f8552f02b19ec82496d56bcad06265743f)。使用包含本阶段全部工具的版本，从仓库根目录构建。Windows 在 MSVC 开发环境中运行，其他平台使用 C++17 工具链。多配置生成器可将传给脚本的 build 改成 build/Release。
+
+```bash
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TRY_COMPILE_CONFIGURATION=Release
+cmake --build build --config Release --parallel 5
+ctest --test-dir build -C Release --output-on-failure --no-tests=error
+python -B -m pytest -p no:cacheprovider -q
+python -B examples/step6.py build check
+python -B examples/step6.py build dev build/local-dev --verify-only
+python -B examples/step6.py build holdout build/local-holdout
+python -B examples/summarize_step6.py --input build/local-holdout --output build/local-summary
+```
+
+程序先核对 [源文件校验值](step6/frozen.json) 和[输入清单](step6/manifest.csv)。成功时应输出 `verified 1285 inputs, duplicates 0`，开发组 `verified 176 inputs, 17 methods`，留出组 `verified 880 inputs, 17 methods` 和 `timed 70400 fresh schedules`。每次使用新的输出目录。仅核验时加 `--verify-only`，不生成计时表。若版本与冻结源文件不一致，先在独立目录检出对应历史版本。不要覆盖历史清单或用新结果替换旧数据。
+
+**从参考表复核。** 无需重新计时，Python 3.10+ 标准库足以重建统计。第一条默认汇总两套参考计时，并输出按配置分层的表格。第二条仅生成开发组的 A、B、C 与 primary 汇总。绘图另需 Matplotlib 和微软雅黑或 Noto Sans CJK SC 等中文字体。最后一条须有本地 Git 历史和 Ninja，独立编译 Step 5.2 和当前核心，预期 `verified 7040 plans and replays`。只读取旧版本，不切换分支。
+
+```bash
+python -B examples/summarize_step6.py --output build/paired
+python -B examples/summarize_step6.py --split dev --overview --output build/dev-overview
+python -B examples/plot_step6.py build/figures6
+python -B examples/verify_step6_reference.py build/compare6
+```
+
+检查 [summary/prefixes.csv](step6/summary/prefixes.csv) 的 primary 行，reversed_cases 为 473，comparable 为 0。查 [holdout/events.csv](step6/holdout/events.csv) 中的 C_p3_heavy_tail_3，可复核后排任务从 [32,56) 移到 [102,126)。完整结论见[正式结果](../docs/step6_results.md)，字段见[数据说明](../docs/data_schema.md#step-6-配对实验输出)。

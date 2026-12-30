@@ -68,6 +68,13 @@ target_link_libraries(step51_ablation PRIVATE hcds_core)
 add_executable(step52_ablation examples/step52_ablation.cpp)
 target_link_libraries(step52_ablation PRIVATE hcds_core)
 target_include_directories(step52_ablation PRIVATE cpp/tests)
+add_executable(step6_inputs examples/step6_inputs.cpp)
+target_link_libraries(step6_inputs PRIVATE hcds_core)
+add_executable(step6_experiment examples/step6_experiment.cpp)
+target_include_directories(step6_experiment PRIVATE cpp/tests)
+target_link_libraries(step6_experiment PRIVATE hcds_core)
+add_test(NAME step6_smoke COMMAND step6_experiment "${CMAKE_CURRENT_BINARY_DIR}/step6-smoke" smoke --verify-only)
+set_tests_properties(step6_smoke PROPERTIES PASS_REGULAR_EXPRESSION "verified 88 inputs")
 add_test(NAME step45_records COMMAND ${CMAKE_COMMAND}
     "-DPROGRAM=$<TARGET_FILE:step45_diagnostics>"
     "-DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/step45"
@@ -90,7 +97,7 @@ add_test(NAME step52_records COMMAND ${CMAKE_COMMAND}
 
 foreach(suite IN ITEMS event_queue link_reservation simulation_runtime simulator fcfs strict_fcfs
                        scheduling_cost task_rank interval_calendar heft cpop tca_heft
-                       tca_differential schedule_diagnostics joint_placement sp_tca_heft)
+                       tca_differential schedule_diagnostics joint_placement sp_tca_heft step6)
     add_executable(hcds_${suite}_tests cpp/tests/test_${suite}.cpp)
     target_link_libraries(hcds_${suite}_tests PRIVATE hcds_core)
     add_test(NAME ${suite} COMMAND hcds_${suite}_tests)
@@ -99,4 +106,5 @@ target_include_directories(hcds_simulation_runtime_tests PRIVATE cpp/src)
 target_include_directories(hcds_schedule_diagnostics_tests PRIVATE examples)
 target_include_directories(hcds_joint_placement_tests PRIVATE examples)
 target_include_directories(hcds_sp_tca_heft_tests PRIVATE examples)
+target_include_directories(hcds_step6_tests PRIVATE examples)
 set_tests_properties(simulator strict_fcfs PROPERTIES TIMEOUT 30)
