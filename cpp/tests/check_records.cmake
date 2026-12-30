@@ -1,4 +1,4 @@
-execute_process(COMMAND "${PROGRAM}" "${OUTPUT}" RESULT_VARIABLE status)
+execute_process(COMMAND "${PROGRAM}" "${OUTPUT}" ${OPTIONS} RESULT_VARIABLE status)
 if(NOT status STREQUAL "0" OR NOT RECORDS)
     message(FATAL_ERROR "Replay failed or no records specified: ${PROGRAM} (${status})")
 endif()

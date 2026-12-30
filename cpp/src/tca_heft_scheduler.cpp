@@ -3,6 +3,7 @@
 #include "hcds/interval_calendar.h"
 #include "hcds/task_rank.h"
 #include "placement_trial.h"
+#include "pruning.h"
 #include "simulation_time.h"
 
 #include <algorithm>
@@ -72,7 +73,7 @@ std::optional<Candidate> try_placement(
     const Task& task, ProcessorId p, const std::vector<Input>& inputs,
     const ProcessorSet& processors, const NetworkTopology& topology,
     const TcaHeftResult& prefix, const IntervalCalendar& processor,
-    const Calendars* links) {
+    const Calendars* links, detail::BoundedPosition* prepared = nullptr) {
     const auto target = processors.get_processor(p).network_node_id;
     std::optional<LinkTrial> trial;
     if (links) {
@@ -80,12 +81,17 @@ std::optional<Candidate> try_placement(
     }
     double ready = 0;
     std::vector<TransferRecord> transfers;
+    std::size_t routed = 0;
     for (const auto& input : inputs) {
         const ProcessorId from = prefix.plan.processor_for_task[input.source];
         double arrival = prefix.finish_times[input.source];
         if (from != p && input.bytes > 0) {
             const auto source = processors.get_processor(from).network_node_id;
-            auto route = topology.find_route(source, target, input.bytes);
+            // SP 的下界已按同一前缀、消息和端点选路。完整试排复用路径，
+            // 但必须从头预约，不能把无排队的预计时刻写入日历。
+            auto route = prepared
+                ? std::optional<Route>{std::move(prepared->inputs.at(routed++).route)}
+                : topology.find_route(source, target, input.bytes);
             if (!route) {
                 return std::nullopt;
             }
@@ -140,7 +146,8 @@ struct PlacementStudy {
 
 TcaHeftResult plan_tasks(const Dag& dag, const ProcessorSet& processors,
                          const NetworkTopology& topology, const StaticCommunicationCosts& costs,
-                         Queueing queueing, PlacementStudy* study = nullptr) {
+                         Queueing queueing, PlacementStudy* study = nullptr,
+                         detail::PruningPass* pruning = nullptr) {
     validate_processor_network_mapping(processors, topology);
     TcaHeftResult result;
     result.upward_ranks = compute_upward_ranks(dag, processors, costs);
@@ -159,19 +166,38 @@ TcaHeftResult plan_tasks(const Dag& dag, const ProcessorSet& processors,
     for (const TaskId i : result.scheduling_order) {
         const auto& task = dag.tasks()[i];
         std::optional<Candidate> best;
-        for (ProcessorId p = 0; p < processors.size(); ++p) {
-            if (!processors.is_memory_feasible(p, task.memory_demand_mb)) {
-                continue;
-            }
+        auto evaluate = [&](ProcessorId p, detail::BoundedPosition* prepared) {
             auto candidate = try_placement(task, p, inputs[i], processors, topology,
-                                           result, slots[p], reserve ? &links : nullptr);
-            if (!candidate) {
-                continue;
-            }
+                                           result, slots[p], reserve ? &links : nullptr, prepared);
+            if (!candidate) return;
             result.trials[i].push_back(candidate->timing);
-            // 按处理器 ID 递增试排。只在严格改善时替换，保证并列选小 ID。
-            if (!best || candidate->timing.finish_time_s < best->timing.finish_time_s) {
+            // SP 会改变枚举顺序，打平时显式比较处理器 ID。
+            if (!best || std::tie(candidate->timing.finish_time_s, p) <
+                         std::tie(best->timing.finish_time_s, best->timing.processor_id)) {
                 best = std::move(candidate);
+            }
+        };
+        if (pruning) {
+            auto positions = pruning->prepare(task, inputs[i], processors, topology, result, slots);
+            for (auto& pos : positions) {
+                const auto p = pos.processor;
+                if (pos.verify_unreachable) {
+                    evaluate(p, nullptr);
+                    continue;
+                }
+                std::optional<double> upper;
+                if (best) upper = best->timing.finish_time_s;
+                if (!pruning->eliminate(i, pos, upper, topology, slots[p], links)) {
+                    evaluate(p, &pos);
+                }
+            }
+            auto& tried = result.trials[i];
+            std::sort(tried.begin(), tried.end(), [](const auto& a, const auto& b) {
+                return a.processor_id < b.processor_id;
+            });
+        } else {
+            for (ProcessorId p = 0; p < processors.size(); ++p) {
+                if (processors.is_memory_feasible(p, task.memory_demand_mb)) evaluate(p, nullptr);
             }
         }
         // 秩计算已确保至少一台机器内存可行。其余不可行原因是输入不可达。
@@ -215,6 +241,21 @@ TcaHeftResult FullTcaHeftScheduler::schedule(
     const Dag& dag, const ProcessorSet& processors, const NetworkTopology& topology,
     const StaticCommunicationCosts& rank_costs) const {
     return plan_tasks(dag, processors, topology, rank_costs, Queueing::Reserve);
+}
+
+SpTcaHeftResult SpTcaHeftScheduler::schedule(
+    const Dag& dag, const ProcessorSet& ps, const NetworkTopology& net,
+    const StaticCommunicationCosts& costs, PruningLevel level, bool record_audit) const {
+    if (level == PruningLevel::Disabled) {
+        auto full = FullTcaHeftScheduler{}.schedule(dag, ps, net, costs);
+        PruningCounts counts;
+        for (const auto& row : full.trials) counts.feasible += row.size();
+        counts.evaluated = counts.feasible;
+        return {std::move(full), counts, {}};
+    }
+    detail::PruningPass pass(level, record_audit, net.link_count());
+    auto plan = plan_tasks(dag, ps, net, costs, Queueing::Reserve, nullptr, &pass);
+    return {std::move(plan), pass.counts, std::move(pass.audit)};
 }
 
 JointPlacementResult JointPlacementScheduler::schedule(

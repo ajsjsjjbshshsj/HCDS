@@ -22,14 +22,14 @@ struct TcaHeftResult {
     std::vector<double> upward_ranks;
     std::vector<TaskId> scheduling_order;
 
-    // 按 TaskId 索引。每行按处理器 ID 记录该步全部可行位置的试算。
+    // 按 TaskId 索引。每行按处理器 ID 记录完整试排，SP 省略被剪位置。
     std::vector<std::vector<ProcessorTrial>> trials;
     std::vector<double> data_ready_times;
     std::vector<double> start_times;
     std::vector<double> finish_times;
     double predicted_makespan = 0;
 
-    // 仅 Full 记录获选方案。外层为提交顺序，内层 hops 为路径顺序。
+    // Full 及其派生策略记录获选方案。外层为提交顺序，内层 hops 为路径顺序。
     // 只供诊断，重放只接收 plan，运行时独立申请每一跳。
     std::vector<TransferRecord> reservations;
 };

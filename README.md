@@ -10,7 +10,9 @@ Step 4.5 已完成[通信顺序与汇合等待诊断](docs/step45_results.md)。
 
 Step 5.1 已实现[竞争任务 X 改放与评分消融](docs/step51_results.md)。六组三处理器例中，联合评分只改放后三组，分别缩短 1、2、2 s。129 组开发输入中也保留了退化 2 s 的例子。原 Full 仍可独立运行。
 
-**[后续规划](docs/project_plan.md#开发顺序与验收)**　Step 5.2 单独检验相对原 Full 的安全剪枝与调度耗时。正式留出评估在 Step 6 进行。
+Step 5.2 已实现 [SP-TCA-HEFT 多级安全剪枝](docs/step52_results.md)。229 个开发输入上，全部提交、预约与独立重放和原 Full 一致。试排减少 67.23%，96 个分层 DAG 的调度耗时中位数下降，旧小图多数更慢。
+
+**[后续规划](docs/project_plan.md#开发顺序与验收)**　Step 6 将在独立留出集分别评价调度质量与宿主机开销。
 
 **如何读结果**　HEFT 和 CPOP 用调用方提供的[有向带宽矩阵和发送端启动时间](docs/system_model.md#规划阶段的平均通信成本)做预测。评价以模拟器重放的 makespan 为准，宿主机调度耗时另计。[已有小图](docs/experiment_plan.md#预研与正式实验的边界)只用于验证思路。项目尚无 Full 或候选算法的正式性能结果，模拟时间不代表真实集群实测。
 
@@ -43,6 +45,8 @@ Linux/macOS 下运行 `./build/hcds`。使用 Visual Studio 多配置生成器�
 预期 CTest 共 23 项通过。用 `ctest --test-dir build -C Release -R interval_calendar -V` 查看[处理器插空示例](cpp/tests/test_interval_calendar.cpp)，预期输出 `Earliest slot: [15, 19)`。 用 `ctest --test-dir build -C Release -R "schedule_diagnostics|step45_records" -V` 核对 [Step 4.5 诊断与记录](docs/step45_results.md)。
 
 用 `ctest --test-dir build -C Release -R "joint_placement|step51_records" -V` 复核 [Step 5.1](docs/step51_results.md)。用 `python -B examples/summarize_step51.py build/step51` 汇总此次运行，`python -B -m pytest -p no:cacheprovider -q` 验证汇总脚本。
+
+用 `ctest --test-dir build -C Release -R "sp_tca_heft|step52_records" -V` 复核每一级剪枝。`python -B examples/summarize_step52.py` 汇总 MSVC 参考计时，加 `--gcc` 切换 GCC，加 `--incremental` 比较相邻级别。[本机计时步骤](examples/README.md#step-52-多级安全剪枝)另列。
 
 用 `ctest --test-dir build -C Release -R "tca_" -V` 复核[手算例](cpp/tests/test_tca_heft.cpp)和[候选差分](cpp/tests/test_tca_differential.cpp)。`tca_heft_demo` 向标准输出写出[计划与重放的 CSV](examples/tca_heft_trace.csv)。[示例说明](examples/README.md#step-44-计划与重放时间线)解释 Full 为何预测 15 s，固定槽序重放却要 17 s。
 

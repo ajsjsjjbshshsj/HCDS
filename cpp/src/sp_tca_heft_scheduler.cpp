@@ -1,0 +1,165 @@
+#include "pruning.h"
+#include "pruning_time.h"
+
+#include <algorithm>
+#include <cfenv>
+#include <cmath>
+#include <limits>
+#include <tuple>
+#include <utility>
+
+namespace hcds::detail {
+
+PruningPass::PruningPass(PruningLevel level, bool audit_enabled, std::size_t link_count)
+    : level_(level), record_(audit_enabled),
+      windows_(level >= PruningLevel::Capacity ? link_count : 0) {}
+
+std::vector<BoundedPosition> PruningPass::prepare(
+    const Task& task, const std::vector<Input>& inputs, const ProcessorSet& ps,
+    const NetworkTopology& net, const TcaHeftResult& prefix,
+    const std::vector<IntervalCalendar>& slots) const {
+    std::vector<BoundedPosition> positions;
+    positions.reserve(ps.size());
+    const bool nearest = std::numeric_limits<double>::is_iec559 && std::fegetround() == FE_TONEAREST;
+    for (ProcessorId p = 0; p < ps.size(); ++p) {
+        if (!ps.is_memory_feasible(p, task.memory_demand_mb)) continue;
+        BoundedPosition pos{p, ps.execution_time(task, p)};
+        double ready = 0;
+        bool reached = true;
+        bool zero = pos.duration == 0;
+        // 串行上界涵盖旧日历末端、候选的所有服务和计算。若最短正时长在
+        // 此范围内可能被舍入吞掉，必须让原试排处理，不能剪掉可能报错的位置。
+        double serial = prefix.predicted_makespan;
+        double shortest = zero ? std::numeric_limits<double>::infinity() : pos.duration;
+        const auto target = ps.get_processor(p).network_node_id;
+        for (const auto& input : inputs) {
+            const auto from = prefix.plan.processor_for_task[input.source];
+            double arrival = prefix.finish_times[input.source];
+            if (from != p && input.bytes > 0) {
+                const auto source = ps.get_processor(from).network_node_id;
+                auto route = net.find_route(source, target, input.bytes);
+                if (!route) {
+                    reached = false;
+                    break;
+                }
+                if (pos.inputs.empty()) pos.inputs.reserve(inputs.size());
+                pos.inputs.push_back({std::move(*route), arrival, input.bytes});
+                // 与 Full 使用完全相同的逐跳加法次序，不能一次性加路径总长。
+                for (const auto id : pos.inputs.back().route.links) {
+                    const double t = net.get_link(id).service_time_s(input.bytes);
+                    if (t == 0) zero = true;
+                    else shortest = std::min(shortest, t);
+                    arrival += t;
+                    serial += t;
+                }
+            }
+            ready = std::max(ready, arrival);
+        }
+        serial += pos.duration;
+        const bool uncertain = !nearest || !std::isfinite(serial) || shortest <= up(serial) - serial;
+        if (!reached) {
+            if (!uncertain) continue;
+            // 不可达边之前的输入仍可能先触发 Full 的精度异常。
+            pos.verify_unreachable = true;
+        }
+        if (uncertain) {
+            pos.fallback = Screening::NumericFallback;
+        } else if (zero) {
+            pos.fallback = Screening::ZeroFallback;
+        } else {
+            pos.lower = slots[p].find_earliest(ready, pos.duration).second;
+        }
+        positions.push_back(std::move(pos));
+    }
+    std::sort(positions.begin(), positions.end(), [](const auto& a, const auto& b) {
+        return std::tie(a.lower, a.processor) < std::tie(b.lower, b.processor);
+    });
+    return positions;
+}
+
+// 假设能追平 U，每一跳的实际结束时刻不超过 U，舍入损失最多为 U 处的
+// 一个浮点间距。需求向下取界，截止时刻与可用容量向上取界。
+Screening PruningPass::check_capacity(
+    const BoundedPosition& pos, double deadline, double rounding,
+    const NetworkTopology& net, const std::vector<IntervalCalendar>& links,
+    Screening cut, std::optional<CapacityProof>& proof) {
+    for (const auto id : touched_) windows_[id] = {};
+    touched_.clear();
+    for (const auto& input : pos.inputs) {
+        const auto& path = input.route.links;
+        releases_.clear();
+        double ready = input.release;
+        for (auto id : path) {
+            releases_.push_back(ready);
+            ready += net.get_link(id).service_time_s(input.bytes);
+        }
+        double end = deadline;
+        for (std::size_t k = path.size(); k-- > 0;) {
+            const LinkId id = path[k];
+            const double service = net.get_link(id).service_time_s(input.bytes);
+            auto& w = windows_[id];
+            if (w.demand == 0) {
+                touched_.push_back(id);
+                w.begin = releases_[k];
+            }
+            w.begin = std::min(w.begin, releases_[k]);
+            w.end = std::max(w.end, end);
+            const double lower = std::nextafter(service - rounding, 0.0);
+            if (lower <= 0 || end < releases_[k]) return Screening::NumericFallback;
+            w.demand = std::nextafter(w.demand + lower, 0.0);
+            if (w.demand == 0) return Screening::NumericFallback;
+            // 本跳的最晚起点同时也是上一跳截止时刻的上界。
+            end = latest_upper(end, service);
+        }
+    }
+    for (const auto id : touched_) {
+        const auto& w = windows_[id];
+        const double available = links[id].free_time_upper(w.begin, w.end);
+        if (w.demand > available) {
+            proof = CapacityProof{id, deadline, w.begin, w.end, w.demand, available};
+            return cut;
+        }
+    }
+    return Screening::Evaluated;
+}
+
+bool PruningPass::eliminate(TaskId task, const BoundedPosition& pos, std::optional<double> upper,
+                            const NetworkTopology& net, const IntervalCalendar& slot,
+                            const std::vector<IntervalCalendar>& links) {
+    ScreeningRecord row{task, pos.processor, pos.fallback, pos.lower, upper};
+    ++counts.feasible;
+    if (row.action == Screening::Evaluated && level_ >= PruningLevel::NoQueue && upper) {
+        const double u = *upper;
+        if (pos.lower > up(u)) {
+            row.action = Screening::LowerBound;
+        } else if (pos.lower > u || !std::isfinite(up(u))) {
+            // 仅差一个相邻浮点数时保留原试排，不改变胜出比较键。
+            row.action = Screening::NumericFallback;
+        } else if (level_ >= PruningLevel::Capacity && !pos.inputs.empty()) {
+            const double loose = latest_upper(u, pos.duration);
+            row.action = check_capacity(pos, loose, up(u) - u, net, links, Screening::Capacity, row.proof);
+            if (row.action == Screening::Evaluated && level_ == PruningLevel::SlotDeadline) {
+                const auto tight = slot.latest_start_upper(u, pos.duration);
+                if (!tight) {
+                    row.action = Screening::NumericFallback;
+                } else if (*tight < loose) {
+                    row.action = check_capacity(pos, *tight, up(u) - u, net, links,
+                                                Screening::SlotDeadline, row.proof);
+                }
+            }
+        }
+    }
+    if (record_) audit.push_back(row);
+    switch (row.action) {
+    case Screening::LowerBound: ++counts.by_lower_bound; return true;
+    case Screening::Capacity: ++counts.by_capacity; return true;
+    case Screening::SlotDeadline: ++counts.by_slot; return true;
+    case Screening::ZeroFallback: ++counts.zero_fallback; break;
+    case Screening::NumericFallback: ++counts.numeric_fallback; break;
+    case Screening::Evaluated: break;
+    }
+    ++counts.evaluated;
+    return false;
+}
+
+}  // namespace hcds::detail

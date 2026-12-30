@@ -28,6 +28,7 @@ add_library(hcds_core
     cpp/src/heft_scheduler.cpp
     cpp/src/cpop_scheduler.cpp
     cpp/src/tca_heft_scheduler.cpp
+    cpp/src/sp_tca_heft_scheduler.cpp
     cpp/src/joint_placement.cpp
     cpp/src/schedule_diagnostics.cpp
 )
@@ -64,6 +65,9 @@ add_executable(step45_diagnostics examples/step45_diagnostics.cpp)
 target_link_libraries(step45_diagnostics PRIVATE hcds_core)
 add_executable(step51_ablation examples/step51_ablation.cpp)
 target_link_libraries(step51_ablation PRIVATE hcds_core)
+add_executable(step52_ablation examples/step52_ablation.cpp)
+target_link_libraries(step52_ablation PRIVATE hcds_core)
+target_include_directories(step52_ablation PRIVATE cpp/tests)
 add_test(NAME step45_records COMMAND ${CMAKE_COMMAND}
     "-DPROGRAM=$<TARGET_FILE:step45_diagnostics>"
     "-DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/step45"
@@ -76,10 +80,17 @@ add_test(NAME step51_records COMMAND ${CMAKE_COMMAND}
     "-DGOLDEN=${CMAKE_CURRENT_SOURCE_DIR}/examples/step51"
     "-DRECORDS=runs;steps;pairs"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/cpp/tests/check_records.cmake")
+add_test(NAME step52_records COMMAND ${CMAKE_COMMAND}
+    "-DPROGRAM=$<TARGET_FILE:step52_ablation>"
+    "-DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/step52-check"
+    "-DGOLDEN=${CMAKE_CURRENT_SOURCE_DIR}/examples/step52"
+    "-DOPTIONS=--verify-only"
+    "-DRECORDS=cases;counts;proofs"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/cpp/tests/check_records.cmake")
 
 foreach(suite IN ITEMS event_queue link_reservation simulation_runtime simulator fcfs strict_fcfs
                        scheduling_cost task_rank interval_calendar heft cpop tca_heft
-                       tca_differential schedule_diagnostics joint_placement)
+                       tca_differential schedule_diagnostics joint_placement sp_tca_heft)
     add_executable(hcds_${suite}_tests cpp/tests/test_${suite}.cpp)
     target_link_libraries(hcds_${suite}_tests PRIVATE hcds_core)
     add_test(NAME ${suite} COMMAND hcds_${suite}_tests)
@@ -87,4 +98,5 @@ endforeach()
 target_include_directories(hcds_simulation_runtime_tests PRIVATE cpp/src)
 target_include_directories(hcds_schedule_diagnostics_tests PRIVATE examples)
 target_include_directories(hcds_joint_placement_tests PRIVATE examples)
+target_include_directories(hcds_sp_tca_heft_tests PRIVATE examples)
 set_tests_properties(simulator strict_fcfs PROPERTIES TIMEOUT 30)
