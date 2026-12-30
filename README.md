@@ -8,7 +8,9 @@ Step 4.4 已实现[拓扑无排队对照与 Full TCA-HEFT](docs/algorithm_plan.m
 
 Step 4.5 已完成[通信顺序与汇合等待诊断](docs/step45_results.md)。三处理器的六组模拟中，改放 X 都让 J 提前 2 s 启动，整图却有两次退化、一次持平、三次改善。[原始记录](examples/step45/)同时保留 Full 和手工配对方案。
 
-**[后续规划](docs/project_plan.md#开发顺序与验收)**　Step 5.1 先检验能否根据预计通信次序和 J、X 的完成时间选择性地改放 X。Step 5.2 单独验证安全剪枝能否保持原 Full 的调度结果并减少宿主机决策耗时。
+Step 5.1 已实现[竞争任务 X 改放与评分消融](docs/step51_results.md)。六组三处理器例中，联合评分只改放后三组，分别缩短 1、2、2 s。129 组开发输入中也保留了退化 2 s 的例子。原 Full 仍可独立运行。
+
+**[后续规划](docs/project_plan.md#开发顺序与验收)**　Step 5.2 单独检验相对原 Full 的安全剪枝与调度耗时。正式留出评估在 Step 6 进行。
 
 **如何读结果**　HEFT 和 CPOP 用调用方提供的[有向带宽矩阵和发送端启动时间](docs/system_model.md#规划阶段的平均通信成本)做预测。评价以模拟器重放的 makespan 为准，宿主机调度耗时另计。[已有小图](docs/experiment_plan.md#预研与正式实验的边界)只用于验证思路。项目尚无 Full 或候选算法的正式性能结果，模拟时间不代表真实集群实测。
 
@@ -38,7 +40,9 @@ ctest --test-dir build -C Release --output-on-failure
 
 Linux/macOS 下运行 `./build/hcds`。使用 Visual Studio 多配置生成器时，配置改用 `cmake -S . -B build-vs`，构建与测试也用 `build-vs`，运行 `.\build-vs\Release\hcds.exe`。不同生成器使用不同构建目录。CMake 3.16–3.19 可在构建目录内执行 `ctest -C Release --output-on-failure`。
 
-预期 CTest 共 21 项通过。用 `ctest --test-dir build -C Release -R interval_calendar -V` 查看[处理器插空示例](cpp/tests/test_interval_calendar.cpp)，预期输出 `Earliest slot: [15, 19)`。 用 `ctest --test-dir build -C Release -R "schedule_diagnostics|step45_records" -V` 核对 [Step 4.5 诊断与记录](docs/step45_results.md)。
+预期 CTest 共 23 项通过。用 `ctest --test-dir build -C Release -R interval_calendar -V` 查看[处理器插空示例](cpp/tests/test_interval_calendar.cpp)，预期输出 `Earliest slot: [15, 19)`。 用 `ctest --test-dir build -C Release -R "schedule_diagnostics|step45_records" -V` 核对 [Step 4.5 诊断与记录](docs/step45_results.md)。
+
+用 `ctest --test-dir build -C Release -R "joint_placement|step51_records" -V` 复核 [Step 5.1](docs/step51_results.md)。用 `python -B examples/summarize_step51.py build/step51` 汇总此次运行，`python -B -m pytest -p no:cacheprovider -q` 验证汇总脚本。
 
 用 `ctest --test-dir build -C Release -R "tca_" -V` 复核[手算例](cpp/tests/test_tca_heft.cpp)和[候选差分](cpp/tests/test_tca_differential.cpp)。`tca_heft_demo` 向标准输出写出[计划与重放的 CSV](examples/tca_heft_trace.csv)。[示例说明](examples/README.md#step-44-计划与重放时间线)解释 Full 为何预测 15 s，固定槽序重放却要 17 s。
 

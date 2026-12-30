@@ -1,4 +1,5 @@
 #include "step45_cases.h"
+#include "record_csv.h"
 
 #include "hcds/heft_scheduler.h"
 #include "hcds/link_reservation_table.h"
@@ -7,10 +8,7 @@
 
 #include <algorithm>
 #include <filesystem>
-#include <fstream>
-#include <iomanip>
 #include <iostream>
-#include <limits>
 #include <stdexcept>
 #include <utility>
 
@@ -18,26 +16,7 @@ namespace {
 using namespace hcds;
 using step45::Case;
 
-// 输出固定格式，CTest 会在构建目录重新生成并逐文件核对。
-struct Csv {
-    std::ofstream file;
-    Csv(const std::filesystem::path& path, const char* header) {
-        file.exceptions(std::ios::failbit | std::ios::badbit);
-        file.open(path, std::ios::binary);
-        file << std::setprecision(std::numeric_limits<double>::max_digits10) << header << '\n';
-    }
-
-    template<class T> void field(const T& v) { file << ',' << v; }
-    template<class T> void field(const std::optional<T>& v) {
-        file << ',';
-        if (v) file << *v;
-    }
-    template<class... Values> void row(const std::string& id, const Values&... fields) {
-        file << id;
-        (field(fields), ...);
-        file << '\n';
-    }
-};
+using records::Csv;
 
 struct Report {
     Csv cases, tasks, hops, inputs, local;
