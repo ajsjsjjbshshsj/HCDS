@@ -183,6 +183,8 @@ HEFT、CPOP 与两种拓扑对照用日历做插入式放置。每台处理器�
 | --- | --- | --- |
 | `find_earliest(ready, duration)` | 返回最早区间 `[start, finish)`，满足 `start >= ready`、槽空闲、空隙足够。零时长也要等槽空闲。首尾相接合法 | 时间非法：`invalid_argument`；结束时刻溢出或正时长无法推进时钟：`overflow_error` |
 | `insert(start, finish)` | 写入左闭右开区间。`start == finish` 时忽略 | 时间非法、`start > finish`、与已有区间重叠：`invalid_argument` |
+| `latest_start_upper(deadline, duration)` | 只读。返回最晚计算起点的乐观上界，无可容纳空隙返回 `nullopt` | 时间非法或时长为 0 抛 `invalid_argument` |
+| `free_time_upper(start, end)` | 只读。返回半开窗口内空闲秒数的上界 | 时间非法或窗口反向抛 `invalid_argument` |
 
 ```cpp
 hcds::IntervalCalendar calendar;
@@ -403,6 +405,22 @@ auto result = hcds::Simulator{}.run(dag, ps, net, run.schedule.plan);
 
 `local_placement_control(dag, ps, net, costs, task)` 是独立诊断入口，固定 Full 的前缀，强制一次本地放置，剩余任务继续用 Full。指定任务没有可比两案时抛 `std::invalid_argument`，任务越界时抛 `std::out_of_range`。它不接收模拟记录，常规策略也不调用它。参见[消融实验](step51_results.md)。
 
+### Step 5.2 多级安全剪枝
+
+```cpp
+#include "hcds/sp_tca_heft_scheduler.h"
+#include "hcds/simulator.h"
+
+// dag、ps、net、costs 与 Full 入口相同
+auto sp = hcds::SpTcaHeftScheduler{}.schedule(
+    dag, ps, net, costs, hcds::PruningLevel::SlotDeadline, true);
+auto replay = hcds::Simulator{}.run(dag, ps, net, sp.schedule.plan);
+```
+
+- `PruningLevel` 按 Disabled、Ordered、NoQueue、Capacity、SlotDeadline 递增。Disabled 直接返回原 Full 和全量计数，不生成审计行。Ordered 仅预处理和排序。NoQueue 指无排队下界，保留者照常预约链路。默认启用完整三级剪枝、关闭审计。
+- `SpTcaHeftResult.schedule` 沿用 TcaHeftResult，只有 `trials` 缩减到实际试排的位置，仍按处理器 ID 排列。被跳过者没有模拟的 EFT。计数见 `counts`，其中 `feasible = evaluated + by_lower_bound + by_capacity + by_slot`，两类 fallback 均计入 evaluated。
+- 设 `record_audit=true` 后，`audit` 按访问次序保存任务、处理器、下界、当时的 U 与处理结果。每步首次 U 为空。仅容量和计算空隙剪枝附带 `CapacityProof`，包含链路、启动截止上界、窗口、需求下界与容量上界。它们只用于解释筛选。参见[分级复现](step52_results.md)。
+
 ## 17. 异常约定
 
 | 异常 | 常见原因 |
@@ -431,6 +449,7 @@ auto result = hcds::Simulator{}.run(dag, ps, net, run.schedule.plan);
 | `hcds/tca_heft_scheduler.h` | 拓扑无排队对照、Full TCA-HEFT、逐位置试排和计划预约 |
 | `hcds/schedule_diagnostics.h` | 固定槽序逐跳对齐、输入等待、链路首对反转和终点回溯 |
 | `hcds/joint_placement.h` | X 改放、四种消融、关闭机制与单步改放对照 |
+| `hcds/sp_tca_heft_scheduler.h` | SP-TCA-HEFT、筛选级别与剪枝记录 |
 | `hcds/fcfs_scheduler.h` | 静态 FCFS、严格运行时 FCFS |
 | `hcds/simulator.h` | 固定映射模拟器 |
 | `hcds/simulation_types.h` | 计划、任务 / 传输记录、模拟结果 |

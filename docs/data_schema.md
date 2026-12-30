@@ -61,3 +61,12 @@
 - [steps.csv](../examples/step51/steps.csv) 每个启用策略的每个单输入出口一行。未进入该结构的任务仍计入 runs 的分母。用 case_id、strategy、step（放置下标）定位，task 为 X。记录 reason、当步可行位置数、局部试算次数、默认位置、通过比较条件的本地位置、两案比较值及实际提交位置。
 - [pairs.csv](../examples/step51/pairs.csv) 每个可比前缀两行。case_id、step 及 prefix 确定共同前缀，choice 取 keep 或 local，slots 为加入 X 后的前缀槽序。x、a、j、b 是 X、A、J、B 的 ID。link 为冲突链路，request_x、request_j 为两份输入申请时刻。f 表示 A→X，e 表示 B→J。带 plan 前缀的是常规预约，未带前缀的区间是修正值。本地交付的 f 区间为空。plan、corrected、free 对应常规、修正、忽略槽等待的 X 与 J 完成时刻，other 为 R，q 为联合比较值。replay_x、replay_j、replay_s 是两案按 Full 排完剩余任务后重放得到的完成时刻与工期。表中所有时间用秒。
 - [timings.csv](../examples/step51/timings.csv) 按 case_id 和 strategy 关联，ns1 至 ns5 为从空日历开始的五次独立调度耗时，median_ns 为中位数，单位纳秒。只要求汇总可复算，跨机数值允许变化。
+
+## Step 5.2 剪枝与计时输出
+
+[生成工具](../examples/step52_ablation.cpp)输出 UTF-8 CSV，表头固定。案例键为 `case`。策略键 `mode` 取 full、ordered、lower、capacity、slot。每个实例的全部策略共用同一输入，只有通过逐项核验的完整运行可用于比较。
+
+- [cases.csv](../examples/step52/cases.csv) 每个输入一行。group 为 legacy、probe 或 layered。后者的名称含拓扑、处理器数、汇合入度、工作量模式和 seed，前两类种子留空。tasks、edges、processors、links 为图与资源规模，ccr 为放置前计算的比值，ccr_status 取 ok 或 no_pair，后者数值留空。predicted_s、makespan_s 为 Full 的规划和重放秒数。transfers、plan_hops、replay_hops 为获选传输数及两阶段的总跳数。
+- [counts.csv](../examples/step52/counts.csv) 按 case 和 mode 关联。feasible 为 Full 的可行位置数，trials 为实际完整试排次数。lower、capacity、slot 是按首次命中计数的互斥淘汰数，zero 与 numeric 是已计入 trials 的零时长和数值不确定回退。min_loss_s 为所有被剪位置在 Full 中的 EFT 减去当时 U 的最小值，单位秒，必须严格为正，无剪枝留空。
+- [proofs.csv](../examples/step52/proofs.csv) 只保留四张定向图的 J，按 case、mode 和访问顺序排列。task、processor 为位置，action 为 evaluated、zero、numeric 或对应的淘汰层级。L_s 是排序下界，U_s 是试排前的当前最佳值，首次为空。full_eft_s 从独立的 Full 读取，只用于复核。容量证据另列 link、deadline_s、begin_s、end_s、demand_lower_s 和 free_upper_s，依次为链路 ID、最晚计算起点上界、窗口两端、需求下界及容量上界。时间均用秒，缺失证据留空。
+- [timings.csv](../examples/step52/timings.csv) 与 [timings_gcc.csv](../examples/step52/timings_gcc.csv) 分别来自 MSVC 与 GCC。每个 case、mode 的 t1_ns 至 t5_ns 是五次独立调度耗时，median_ns 是中位数，单位纳秒。工具本机重跑时只写 timings.csv。带 `--verify-only` 时只生成前三张确定性表。

@@ -1,5 +1,6 @@
 #include "hcds/interval_calendar.h"
 #include "simulation_time.h"
+#include "pruning_time.h"
 
 #include <iterator>
 #include <stdexcept>
@@ -57,6 +58,44 @@ void IntervalCalendar::insert(
         throw std::invalid_argument("overlap with previous interval");
     }
     intervals_.emplace_hint(next, start, finish);
+}
+
+std::optional<double> IntervalCalendar::latest_start_upper(double deadline, double duration) const {
+    detail::validate_time(deadline);
+    detail::validate_time(duration);
+    if (duration == 0) throw std::invalid_argument("latest start requires positive duration");
+
+    auto it = intervals_.lower_bound(deadline);
+    double right = deadline;
+    while (it != intervals_.begin()) {
+        --it;
+        const double left = it->second;
+        // 从右向左。若连空隙的左端都放不下，任何更晚的起点也放不下。
+        if (left < right && left + duration <= right) {
+            return detail::latest_upper(right, duration);
+        }
+        right = it->first;
+    }
+    if (duration > right) return std::nullopt;
+    return detail::latest_upper(right, duration);
+}
+
+double IntervalCalendar::free_time_upper(double start, double end) const {
+    detail::validate_time(start);
+    detail::validate_time(end);
+    if (start > end) throw std::invalid_argument("reversed capacity window");
+    auto next = intervals_.upper_bound(start);
+    if (next != intervals_.begin()) start = std::max(start, std::prev(next)->second);
+    // 仅累加窗口内的空隙，避免从总长度中减去许多近似占用量。
+    double free = 0;
+    while (start < end) {
+        const double right = next == intervals_.end() ? end : std::min(end, next->first);
+        if (right > start) free = detail::up(free + detail::up(right - start));
+        if (right == end) break;
+        start = next->second;
+        ++next;
+    }
+    return free;
 }
 
 }  // namespace hcds

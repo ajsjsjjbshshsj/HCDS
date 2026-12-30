@@ -28,15 +28,12 @@ inline void same_transfers(const std::vector<TransferRecord>& a, const std::vect
     }
 }
 
-inline void identical(const TcaHeftResult& a, const SimulationResult& s,
-               const TcaHeftResult& b, const SimulationResult& t) {
+inline void identical_commits_and_replay(const TcaHeftResult& a, const SimulationResult& s,
+                                         const TcaHeftResult& b, const SimulationResult& t) {
     auto plan = [](const auto& r) {
         return std::tie(r.plan.processor_for_task, r.plan.execution_order, r.upward_ranks,
                         r.scheduling_order, r.data_ready_times, r.start_times, r.finish_times,
                         r.predicted_makespan);
-    };
-    auto trial = [](const auto& x) {
-        return std::tie(x.processor_id, x.data_ready_time_s, x.start_time_s, x.finish_time_s);
     };
     auto totals = [](const auto& r) {
         return std::tie(r.makespan_s, r.total_computation_time_s,
@@ -50,13 +47,24 @@ inline void identical(const TcaHeftResult& a, const SimulationResult& s,
     check(totals(s) == totals(t) && s.tasks.size() == t.tasks.size(), "totals changed");
     for (TaskId i = 0; i < s.tasks.size(); ++i) {
         check(task(s.tasks[i]) == task(t.tasks[i]), "task changed");
-        check(a.trials[i].size() == b.trials[i].size(), "trial count");
-        for (std::size_t j = 0; j < a.trials[i].size(); ++j) {
-            check(trial(a.trials[i][j]) == trial(b.trials[i][j]), "trial changed");
-        }
     }
     same_transfers(a.reservations, b.reservations);
     same_transfers(s.transfers, t.transfers);
+}
+
+inline auto trial_key(const hcds::ProcessorTrial& x) {
+    return std::tie(x.processor_id, x.data_ready_time_s, x.start_time_s, x.finish_time_s);
+}
+
+inline void identical(const TcaHeftResult& a, const SimulationResult& s,
+                      const TcaHeftResult& b, const SimulationResult& t) {
+    identical_commits_and_replay(a, s, b, t);
+    for (TaskId i = 0; i < s.tasks.size(); ++i) {
+        check(a.trials[i].size() == b.trials[i].size(), "trial count");
+        for (std::size_t j = 0; j < a.trials[i].size(); ++j) {
+            check(trial_key(a.trials[i][j]) == trial_key(b.trials[i][j]), "trial changed");
+        }
+    }
 }
 
 }  // namespace test

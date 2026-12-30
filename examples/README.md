@@ -93,3 +93,17 @@ Full 先提交 C，后提交的 A 正好插进 C 之前。重放时 B 先于 C �
 ## Step 5.1 竞争任务改放消融
 
 运行 `ctest --test-dir build -C Release -R "joint_placement|step51_records" -V`，再运行 `python -B examples/summarize_step51.py build/step51`。也可省略脚本的目录参数读取[参考表](step51/)。在 [steps.csv](step51/steps.csv) 找 three_w18，联合评分为 11 对 11，持平保留。在 [pairs.csv](step51/pairs.csv) 查 suffix，再到 [runs.csv](step51/runs.csv) 比较完整槽序，解释为什么预计收益和整图结果相反。参见[逐项说明](../docs/step51_results.md)。
+
+## Step 5.2 多级安全剪枝
+
+先用 `ctest --test-dir build -C Release -R "sp_tca_heft|step52_records" -V` 检查等价性。若用 Ninja 或其他单配置生成器并已构建 Release，可另行完整计时。
+
+```bash
+./build/step52_ablation build/local52
+python -B examples/summarize_step52.py build/local52
+python -B examples/summarize_step52.py build/local52 --incremental
+```
+
+Visual Studio 多配置构建的程序路径为 `build/Release/step52_ablation.exe`。成功输出 `verified 229 cases x 4 variants vs Full` 和 `timed 5725 schedules`。请用新的输出目录，保留仓库中的[原始参考表](step52/)。
+
+省略汇总脚本的目录参数读取 MSVC 记录，加 `--gcc` 读取另一份参考计时。在 [proofs.csv](step52/proofs.csv) 找 gap 的 P5，第二级仍完整试排，第三级将输入截止时间从约 8 s 收紧至 5 s，排除原 EFT 为 12 s 的位置。再查 late_tie，P4 在 P5 后试排，均为 10 s 时 P4 获选。参见[实验报告](../docs/step52_results.md)。

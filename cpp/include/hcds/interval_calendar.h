@@ -1,6 +1,7 @@
 #pragma once
 
 #include <map>
+#include <optional>
 #include <utility>
 
 namespace hcds {
@@ -14,6 +15,10 @@ public:
 
     // 插入左闭右开区间，允许首尾相接。忽略空区间，拒绝重叠或非法时间。
     void insert(double start, double finish);
+
+    // 两项查询只给出乐观上界，不返回可直接提交的区间。最晚起点仅适用正时长。
+    std::optional<double> latest_start_upper(double deadline, double duration) const;
+    double free_time_upper(double start, double end) const;
 
 private:
     std::map<double, double> intervals_;
