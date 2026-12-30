@@ -1,0 +1,2 @@
+case,mode,task,processor,action,L_s,U_s,full_eft_s,link,deadline_s,begin_s,end_s,demand_lower_s,free_upper_s
+gap,slot,4,5,slot,6,10,12,7,5.0000000000000018,2,5.0000000000000018,5.999999999999992,3.0000000000000027

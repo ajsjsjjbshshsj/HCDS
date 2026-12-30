@@ -135,3 +135,23 @@ python -B examples/verify_step6_reference.py build/compare6
 ```
 
 检查 [summary/prefixes.csv](step6/summary/prefixes.csv) 的 primary 行，reversed_cases 为 473，comparable 为 0。查 [holdout/events.csv](step6/holdout/events.csv) 中的 C_p3_heavy_tail_3，可复核后排任务从 [32,56) 移到 [102,126)。完整结论见[正式结果](../docs/step6_results.md)，字段见[数据说明](../docs/data_schema.md#step-6-配对实验输出)。
+
+## Step 7 复核与排版
+
+先在仓库根目录完成上节的冻结检查。下面两条命令只需 Python 3.10+ 标准库，默认只读。第一条用原始记录生成十张表，在内存中与已发布表核对。第二条检查演讲者备注、数据和演示文件。
+
+```sh
+python -B examples/rebuild_step7.py
+python -B examples/build_step7_defense.py --check
+```
+
+预期 interventions=61、timeline=36、gap=1，逐页备注 11 条。另可导出到新的证据目录，避免覆盖参考记录。绘图需要 Matplotlib 及中文字体，默认 Microsoft YaHei，其他平台用 `--font "Noto Sans CJK SC"` 指定已安装字体。Word 排版使用 python-docx。生成论文时读取[源稿](../docs/step7/thesis.md)和同目录下已核验的三张图。参考 PDF 由 Word 导出，保留标题书签。演示文稿另见[复核与再生成](../docs/step7/defense/README.md#复核与再生成)。
+
+```sh
+python -B examples/rebuild_step7.py --output build/evidence7
+python -B examples/plot_step7.py --evidence build/evidence7 --output build/figures7
+python -B examples/build_step7_thesis.py --output build/thesis.docx
+python -B -m pytest -p no:cacheprovider -q
+```
+
+对应[复核表字段](../docs/data_schema.md#step-7-复核表)、[原始计时](step6/holdout/)、[论文与反例](../docs/step7/README.md)。全部 C++ 验证仍须运行 CTest。逐例记录不能单独重现被筛掉位置的所有内部状态。

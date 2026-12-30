@@ -91,3 +91,16 @@
 | failures.csv | case 与失败说明。仅有表头表示没有失败。当前流程遇到核验失败即停止计时，禁止使用不完整结果 |
 
 [汇总表](../examples/step6/summary/)的 primary 仅为 A+B。quality 相对 HEFT，contrasts 按 baseline 和 mode 比较工期，overhead 相对 Full 比较静态调度耗时，timing 另给分级剪枝及相邻层级，triggers 汇总触发与原因，prefixes 的九个组合列依次用预测方向和实际方向命名。n 是有效配对数，missing 为缺失数。better、equal、worse 对应被测组更短、相等、更长。比值为基准除以被测，delta 为基准减被测，gain 为 delta 除以基准。worst_case 按最小比值选，worst_delta_case 按最小绝对单位差值选。q1、q3 是配对值第 25、75 百分位。汇总时间与原表使用相同单位。详见[汇总程序](../examples/summarize_step6.py)。
+
+## Step 7 复核表
+
+[十张 CSV](../examples/step7/)采用 UTF-8、首行字段名，空字段表示不适用。原始记录、既有汇总和重建表分开保存。以下时间除 timing 外均为模拟秒。primary 只含 A、B，C 单列。
+
+| 表 | 行与口径 |
+| --- | --- |
+| pruning | 分组、级别。feasible 为可行位置数，trials 为完整试排数，new_cut_cases 为本级新增排除涉及的输入数，min_loss_s 为被跳过位置相对当时 U 的最小严格落败间隔 |
+| timing、contrasts、quality | 分组与成对方法，timing 再按平台区分。timing 时间为纳秒，另两表为工期。比值为 baseline / mode，delta 为 baseline − mode，正值表示节省。total_delta 为配对差值之和。quality 相对 HEFT，计算、服务、排队、利用率及最高单链路利用率均取跨例中位数 |
+| placement、prefixes | 分别复核逐策略触发原因、每组固定前缀分歧与预测方向和重放方向的九种组合。分母为 0 时不计算比率 |
+| interventions | 每个可比前缀一行，step 从 0 开始。keep、local 表示保留、只改放一次，q 为前缀联合值。error 为预计减重放，gain 为保留案工期减相应方案工期。has_tail、tail_in_prefix、moved、tail_decisive_loss 为 0/1。最后一项要求实际退化、未排 Y 在同槽紧接 X 启动并独自最后完工，且除 Y 外均在原工期前完成 |
+| cases、timeline | 两张指定 C 图在 Full 和 joint 下的出口与事件。delay_s 为开始减就绪，shift_s 为实际开始减计划开始。hop 行 resource 为链路，task 行为处理器 |
+| gap | 开发探针的单个判败记录，保留原始外扩的需求下界与空闲上界，图中按手算精度显示 |
