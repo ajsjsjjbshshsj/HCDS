@@ -381,7 +381,7 @@ ctest --test-dir build -C Release --output-on-failure
 -   Step 5.2 已实现无排队 EFT 下界、链路容量与空隙截止时间。保留仅排序组、[逐位置核验](cpp/tests/verify_pruning.h)和独立重放。改动筛选规则时复核等价性后再做五次配对计时，保留减速输入。不得把单任务 EFT 剪枝套到联合评分。
 -   Step 6 已按[冻结协议](docs/step6_protocol.md)完成[配对实验](docs/step6_results.md)。800 例主组中联合评分零触发，另列 80 例机制压力测试。保留 176 例开发记录、两套计时、失败表和退化时间线。不得合并三类样本或据此调整规则后复用同一留出集。
 -   复现时在冻结提交 `c05ce1f` 或摘要一致的版本运行 `examples/step6.py`，用新目录输出。保留 `step6`、`step6_smoke` 和 Python 汇总测试。后续算法研究需另立协议、版本和未使用的留出集，禁止直接刷新当前参考表。
--   **下一步 Step 7** 从原始数据重建结果和反例，交付论文、可视化与复试答辩材料。
+-   Step 7 已完成[论文初稿与复试材料](docs/step7/README.md)。保留 `examples/rebuild_step7.py`、`examples/build_step7_defense.py --check` 和两组 Step 7 Python 测试。正文改变后同步生成 Word、复核 PDF，图表与讲稿须能回查原始表。保持第三级的新增排除、相邻级计时和联合评分未覆盖的结论分开。
 
 优先保证毕设和复试可解释、408 复习不受影响、模型与实验可信。多作业调度、成组资源分配和多租户公平性留作后续扩展。
 不要以代码量或技术栈数量作为项目质量指标。

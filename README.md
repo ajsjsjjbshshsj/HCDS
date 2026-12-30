@@ -14,7 +14,9 @@ Step 5.2 已实现 [SP-TCA-HEFT 多级安全剪枝](docs/step52_results.md)。22
 
 Step 6 已完成[正式配对与独立留出验证](docs/step6_results.md)。800 个通用与同步图中，联合评分未触发，未观察到工期改善。等价剪枝减少 78.84% 的完整试排，宿主机配对加速比中位数为 MSVC 1.327 倍、GCC 1.213 倍。另列 80 个压力案例，保留 4 次改放退化。
 
-**[后续规划](docs/project_plan.md#开发顺序与验收)**　Step 7 从原始表重建证据，准备论文和复试答辩。
+**[Step 7 · 论文与复试答辩](docs/step7/README.md)**　[论文初稿](docs/step7/thesis.docx) · [论文 PDF](docs/step7/thesis.pdf) · [答辩 PPTX](docs/step7/defense/HCDS-defense.pptx) · [讲稿与追问](docs/step7/defense/README.md) · [重建命令](examples/README.md#step-7-复核与排版)
+
+多级安全剪枝的主要收益来自第一级。第三级在 43 个输入中多排除 123 个位置，单独的耗时收益很小。联合评分在压力组 61 个可比前缀中准确估计了两个出口的完成时刻，仍有 4 次改放因未排任务争用计算槽而延长整图工期。适用条件见[相关工作与创新边界](docs/step7/related_work.md)和[规划书](docs/project_plan.md#开发顺序与验收)。
 
 **如何读结果**　HEFT 和 CPOP 用调用方提供的[有向带宽矩阵和发送端启动时间](docs/system_model.md#规划阶段的平均通信成本)做预测。评价以模拟器重放的 makespan 为准，宿主机调度耗时另计。[已有小图](docs/experiment_plan.md#预研与正式实验的边界)只用于验证思路。[冻结版本和输入](docs/step6_protocol.md)与[复现命令](examples/README.md#step-6-留出实验)可独立核查。模拟时间不代表真实集群实测。
 

@@ -35,3 +35,7 @@ jobs:
         run: cmake --build build --config Release --parallel
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
+      - name: Verify thesis evidence
+        run: python -B examples/rebuild_step7.py
+      - name: Verify speaker notes
+        run: python -B examples/build_step7_defense.py --check
