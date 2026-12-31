@@ -1,0 +1,46 @@
+[
+  {
+    "key": "D1",
+    "text": "Haluk Topcuoglu, Salim Hariri, and Min-You Wu (2002). Performance-effective and low-complexity task scheduling for heterogeneous computing. IEEE Transactions on Parallel and Distributed Systems 13(3), 260–274. https://doi.org/10.1109/71.993206"
+  },
+  {
+    "key": "D3",
+    "text": "Oliver Sinnen and Leonel Sousa (2004). List scheduling: extension for contention awareness and evaluation of node priorities for heterogeneous cluster architectures. Parallel Computing 30(1), 81–101. https://doi.org/10.1016/j.parco.2003.09.002"
+  },
+  {
+    "key": "D4",
+    "text": "Oliver Sinnen, Andrea To, and Manpreet Kaur (2011). Contention-aware scheduling with task duplication. Journal of Parallel and Distributed Computing 71(1), 77–86. https://doi.org/10.1016/j.jpdc.2010.10.004"
+  },
+  {
+    "key": "W1",
+    "text": "Petr Vilím (2004). O(n log n) Filtering Algorithms for Unary Resource Constraint. In Integration of AI and OR Techniques in Constraint Programming for Combinatorial Optimization Problems (CPAIOR 2004), Lecture Notes in Computer Science 3011, 335–347. Springer. https://doi.org/10.1007/978-3-540-24664-0_23"
+  },
+  {
+    "key": "W4",
+    "text": "Petr Vilím (2011). Timetable Edge Finding Filtering Algorithm for Discrete Cumulative Resources. In Integration of AI and OR Techniques in Constraint Programming for Combinatorial Optimization Problems (CPAIOR 2011), Lecture Notes in Computer Science 6697, 230–245. Springer. https://doi.org/10.1007/978-3-642-21311-3_22"
+  },
+  {
+    "key": "A1",
+    "text": "David Tolpin, Tal Beja, Solomon Eyal Shimony, Ariel Felner, and Erez Karpas (2013). Towards Rational Deployment of Multiple Heuristics in A*. Proceedings of the Twenty-Third International Joint Conference on Artificial Intelligence (IJCAI 2013), 674–680. https://ijcai.org/proceedings/2013/0106.pdf"
+  },
+  {
+    "key": "A2",
+    "text": "Sascha Van Cauwelaert, Michele Lombardi, and Pierre Schaus (2014). SEER: Supervised Learning to Control Energetic Reasoning. Proceedings of the CP 2014 Doctoral Program, Lyon, France. Archived in 2026 as arXiv:2607.16523v1. https://arxiv.org/abs/2607.16523v1"
+  },
+  {
+    "key": "X4",
+    "text": "Sophie Demassey, Christian Artigues, and Philippe Michelon (2005). Constraint-Propagation-Based Cutting Planes: An Application to the Resource-Constrained Project Scheduling Problem. INFORMS Journal on Computing 17(1), 52–65. https://doi.org/10.1287/ijoc.1030.0043"
+  },
+  {
+    "key": "WF",
+    "text": "Tainã Coleman, Henri Casanova, Loïc Pottier, Manav Kaushik, Ewa Deelman, and Rafael Ferreira da Silva (2022). WfCommons: A framework for enabling scientific workflow research and development. Future Generation Computer Systems 128, 16–27. https://doi.org/10.1016/j.future.2021.09.043"
+  },
+  {
+    "key": "DATA",
+    "text": "Rafael Ferreira da Silva (2024). wfcommons/WfInstances: v1.5 [software]. Zenodo. Repository citation for WfInstances. Source records used here are pinned separately to Git commit 9a553f86520289f865b9d35fc64d497a414524c6. https://doi.org/10.5281/zenodo.12510982"
+  },
+  {
+    "key": "BOOT",
+    "text": "B. Efron (1979). Bootstrap Methods: Another Look at the Jackknife. The Annals of Statistics 7(1), 1–26. https://doi.org/10.1214/aos/1176344552"
+  }
+]

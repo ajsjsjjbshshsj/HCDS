@@ -291,3 +291,15 @@ python -B examples/step87.py verify build-step87/repeat/data --sources
 ```
 
 在 MSVC 开发者终端或已配置编译器的 Linux 终端执行，两个构建各用不同目录。最小 C++ 验证为 `ctest --test-dir build-step87 -R step87 -C Release --output-on-failure`，仅使用开发图。静态导出模式 catalog 不运行调度器。首次提交前已用 `freeze87.py` 的 `--freeze` 选项生成清单，后续只验证。run 需要含上述提交的 Git 历史，先检查已提交的源码锁和输入，再在新目录启动审计、两个独立计时进程和两套统计流程。保留 raw、data、summary。禁止覆盖参考目录，重跑不是新的独立抽样，耗时不应逐数相同。
+
+## Step 8.8 论文复现与审阅材料
+
+从仓库根目录运行以下命令。数据重建先校验两套封存的 Step 8.7 记录，再检查 5 张派生表。图表核验另查 2 张绘图表、3 个 TeX 表格、文献和图形指纹。均使用标准库。
+
+```sh
+python -B examples/paper88_data.py --check
+python -B examples/paper88.py --check
+python -B examples/paper88.py --package build-step88/review
+```
+
+[工作稿入口](../docs/step88/README.md)说明如何重编和逐页比对，另附[数字索引](../docs/step88/claims.md)、[英文补充说明](../docs/step88/supplement.md)和[归档重测协议](../docs/step88/reproduction.md)。不要用重测结果覆盖留出观测。

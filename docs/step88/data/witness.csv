@@ -1,0 +1,7 @@
+case,input,release,start,end,deadline,eft,winner
+local_overload,A,1,1,2,10,13,4
+local_overload,B,7,7,9,10,13,4
+local_overload,C,7,9,11,10,13,4
+local_tie,A,1,1,2,10,12,3
+local_tie,B,7,7,9,10,12,3
+local_tie,C,7,9,10,10,12,3
