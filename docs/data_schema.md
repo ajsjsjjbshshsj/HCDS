@@ -152,3 +152,14 @@
 | trials.csv.gz | 16 个方法实际保留的试排。shadow 的筛选动作与 multi 一致，强制试排包括下界在内的所有位置，实际判败数为零 |
 | groups.csv、work.csv、gains.csv | 分组配对统计、轻量输出逐方法工作量和按位置的新增/损失。primary 仅 A+B，C 另列。small 为主组任务数不超过 24。no_single、no_multi、no_adaptive 为主组中 lower 到 tight、tight 到 fast、lower 到 multi 分别无新增排除。分组可重叠。单例 cases.csv 从原始计时重建 |
 | gates.csv | 每级 arrived 到达、enabled 启用、possible 在已到达者中可判败、hits 启用且判败、cuts 实际排除。numeric 为启用后回退。false_enabled、missed 分别为启用未命中、条件漏检。all_possible、all_missed 包括因上级跳过而未到达的机会。enable_rate 分母为到达数，hit_rate、false_rate 为启用数，miss_rate 与 all_miss_rate 分母为各自的机会数。零分母留空 |
+
+## Step 8.6 结构与公开工作流
+
+[MSVC 样例](../examples/step86/msvc/)与 [GCC 样例](../examples/step86/gcc/)同构。公开输入另见[转换格式](step86_sources.md#输入格式与离线复核)。行顺序、缺失处理和分母见[协议](step86_protocol.md)及[汇总器](../examples/summarize_step86.py)。
+
+- `inputs.csv` 每配置一行，case 唯一。group 表示来源组，family、topology、arrival、speed、layout、seed、primary 描述构造。tasks、edges、processors、degree、max_indegree 分别为任务、边、处理器数、构造入度和实际最大入度。target 为目标 CCR，0 表示未调。actual 为复算值。latency 单位 s，work_mi 和 bytes 为全图总量。shared_edges 统计 Full 已选路径中与同一接收任务另一输入共用有向链路的消息数，每条消息至多记一次。queued_hops、wait_s、makespan_s 为独立重放中等待为正的跳数、总等待与整图工期。拒收配置单列 `rejected.csv`，含原因和两个 CCR。
+- `dag.txt.gz` 用 case 行分段，依次保存 rank、task、edge、processor、nodes 和 link 记录，保留插入次序。按[系统模型](system_model.md)的单位解读。`manifest.csv` 保存 case、group、split 与按编号的结构、带权 DAG、完整输入三个 SHA-256。结构摘要不判断图同构。数字以 double 的十六进制表示归一化，避免等值打印差异。
+- `positions.csv.gz` 每个可行位置一行，按 case、prefix、task、processor 标识。visit 为排序后的访问位置，winner 为获选处理器。incumbent_s 空白表示当时没有上界。lower_s 和 eft_s 为下界与原 Full 的实值。方法标志 1 包含下界排除。packed 与 tight、single 与 multi 分别强制逐位一致。bin 为一级档位，−1 表示未到达。shared、indegree 和 tight_numeric 用于共享、入度和数值回退诊断。
+- `audit.csv` 逐配置逐方法记录可行数、实际完整试排数 evaluated、各级排除、窗口查询、路径与试排跳数、工作区峰值字节和特征、决策、检查的诊断纳秒数。`work.csv` 分组汇总并保留并列。诊断时钟不做总时间的分解。
+- `gains.csv` 中 kept_a 为左方保留位置数，added 为仅右侧排除，lost 为仅左侧排除。high 和 shared 子集以实际位置属性为准。`gates.csv` 区分阶段到达、开启、可判、命中、漏判、此前跳过，thin 含未见档 unseen。比率无分母时空白。不同分组有交叠。
+- `clock1/2.csv` 和 `timings1/2.csv.gz` 沿用 Step 8.2 的独立进程、次序、轮次、纳秒和分辨率字段。a_trials、b_trials 是输出明细数量，轻量模式均为 0。实际试排查 evaluated。`cases.csv` 和 `groups.csv` 报告配对时间比、差值、顺序和进程敏感性。n_bases 计来源组，不能等同于独立样本数。`run.json` 保存环境、构建、进程与摘要。

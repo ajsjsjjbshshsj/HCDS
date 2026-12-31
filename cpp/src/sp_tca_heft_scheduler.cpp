@@ -25,9 +25,10 @@ PruningPass::PruningPass(PruningLevel level, bool audit_enabled, std::size_t lin
     case PruningLevel::PropagateExhaustive: scan_ = ScanMode::Exhaustive; break;
     default: break;
     }
-    if (level >= PruningLevel::Single) {
+    if (level == PruningLevel::Packed) scan_ = ScanMode::Fast;
+    if (level >= PruningLevel::Single && level != PruningLevel::Packed) {
         marks_.resize(link_count);
-        if (level != PruningLevel::Single) scan_ = ScanMode::Fast;
+        if (level != PruningLevel::Single && level != PruningLevel::Relax) scan_ = ScanMode::Fast;
     }
     if (scan_) {
         jobs_.resize(link_count);
@@ -224,6 +225,9 @@ bool PruningPass::gate(int stage, int bin, bool pressure) {
     switch (level_) {
     case PruningLevel::Pressure: return pressure;
     case PruningLevel::Predict: return predicts(stage, bin);
+    case PruningLevel::Relax:
+        // Step 8.5 的同一份 6100 训练表。只取消 n >= 32，仍需 n、命中数和 G 均为正。
+        return (0xfde0ffe0ef800f00ULL >> bin) & 1;
     case PruningLevel::Always: return true;
     case PruningLevel::Never: return false;
     case PruningLevel::Reverse: return !net_gain(stage, bin);
@@ -263,7 +267,7 @@ ScreeningRecord PruningPass::screen(TaskId task, const BoundedPosition& pos, std
         } else if (level_ >= PruningLevel::Capacity && !pos.inputs.empty()) {
             if (record_) row.checks = 2;
             if (level_ >= PruningLevel::Tight) {
-                const bool adaptive = level_ >= PruningLevel::Single;
+                const bool adaptive = level_ >= PruningLevel::Single && level_ != PruningLevel::Packed;
                 Pressure pressure;
                 if (adaptive) {
                     row.bin1 = observe(work_, &PlanningWork::feature_ns, [&] {
@@ -286,7 +290,8 @@ ScreeningRecord PruningPass::screen(TaskId task, const BoundedPosition& pos, std
                                                          Screening::Capacity, row)
                                  : Screening::NumericFallback;
                 });
-                if (!scan_ || row.action != Screening::Evaluated) return row;
+                if (!scan_ || row.action != Screening::Evaluated || level_ == PruningLevel::Packed)
+                    return row;
                 if (adaptive) {
                     row.bin2 = row.bin1;
                     row.on2 = observe(work_, &PlanningWork::decision_ns, [&] {

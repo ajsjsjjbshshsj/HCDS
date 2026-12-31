@@ -49,3 +49,7 @@ jobs:
         run: |
           python -B examples/calibrate_step85.py
           python -B examples/verify_step85.py examples/step85/${{ startsWith(matrix.os, 'windows') && 'msvc' || 'gcc' }}
+      - name: Verify Step 8.6 public inputs and paired structural experiments
+        run: |
+          python -B examples/workflows86.py
+          python -B examples/verify_step86.py examples/step86/${{ startsWith(matrix.os, 'windows') && 'msvc' || 'gcc' }}

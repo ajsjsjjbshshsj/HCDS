@@ -1,0 +1,2 @@
+case,reason,target,actual
+join_100_k16_s86001_p8_middle_burst_mixed_blocked_d0_lat_reject,latency_floor_above_target,0.10000000000000001,2.8376385029673084
