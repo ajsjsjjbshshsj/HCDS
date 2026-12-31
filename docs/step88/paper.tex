@@ -1,0 +1,312 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=23mm,top=23mm,bottom=23mm,headheight=14pt,headsep=8mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,graphicx,booktabs,xcolor,fancyhdr,caption}
+\usepackage[colorlinks=true,allcolors=ink,breaklinks=true]{hyperref}
+\definecolor{ink}{HTML}{164769}
+\definecolor{rust}{HTML}{984022}
+\hypersetup{pdftitle={When Does Stronger Pruning Pay in Contention-Aware DAG Scheduling?},
+ pdfsubject={Decision equivalence, multi-window overload tests and paired planning times}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{ink} HCDS \quad / \quad RESEARCH ARTICLE}
+\fancyhead[R]{\sffamily\small\color{ink} REVIEW DRAFT \quad 01}
+\fancyfoot[L]{\sffamily\small\color{ink} Decision-preserving pruning in DAG scheduling}
+\fancyfoot[R]{\sffamily\small\thepage}
+\captionsetup{font=small,labelfont={bf,color=ink},labelsep=period}
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{2pt}
+\setlength{\textfloatsep}{12pt}
+\setlength{\intextsep}{10pt}
+\renewcommand{\arraystretch}{1.13}
+\setlength{\emergencystretch}{1.3em}
+\raggedbottom
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newcommand{\up}{\operatorname{up}}
+\newcommand{\dn}{\operatorname{down}}
+\newcommand{\fl}{\operatorname{fl}}
+\newcommand{\m}[1]{\textsf{#1}}
+\newcommand{\topic}[1]{\par\noindent\textbf{\color{ink}#1.}\enspace}
+\newcommand{\key}[1]{\texttt{#1}}
+\makeatletter
+\let\tablefile\@@input
+\makeatother
+\begin{document}
+\noindent{\sffamily\bfseries\color{ink}\fontsize{22}{25}\selectfont
+When Does Stronger Pruning Pay in\\Contention-Aware DAG Scheduling?\par}
+\vspace{4pt}
+\noindent{\large Decision equivalence and the cost of multi-window capacity tests\par}
+\vspace{5pt}
+\noindent{\small\color{rust}Working manuscript. Author names, affiliations and declarations await confirmation.}
+\vspace{7pt}
+
+\noindent\textbf{Abstract.}
+A contention-aware list scheduler can spend much of its planning time reserving network paths for processor placements it later discards. We ask when an incumbent finish time can certify a loss before these reservations are made. We derive per-hop time bounds, subtract committed link occupancy and test demand over contained windows. A strict inequality preserves equal finishes, including ties won by a later candidate. We prove equivalence of the committed schedule and deterministic replay under explicit numerical assumptions. A four-task construction separates a single envelope from subwindows. In a frozen holdout of 184 configurations from 65 base graphs, both builds preserved all decisions and replays. Subwindows eliminated 688 of 55,518 remaining trials, yet median single-window to multi-window planning-time ratios on the primary group were 0.925 and 0.909. An adaptive policy enabled no second-stage scans. Only one of eight prespecified timing comparisons met the adjusted interval and small-graph criteria, against a lower-bound control on one build. Neither build demonstrated an adaptive advantage over the strong capacity control on the primary group. The observed gap between exclusion power and elapsed time limits the case for unconditional scanning.
+
+\smallskip
+\noindent\textbf{Keywords.} heterogeneous scheduling, directed acyclic graphs, link contention, overload checking, safe pruning, paired benchmarking
+
+\section{Introduction}
+A join can force several inputs through the same last link just before a processor becomes available. The link may have ample idle time early in the schedule. That time is useless to inputs whose preceding hops have yet to finish. A single capacity check over the whole interval can therefore pass a placement that cannot match the best finish already found. Testing shorter intervals can expose the conflict, but every test also consumes time on the host running the scheduler.
+
+We study one decision inside a deterministic list scheduler. After fixing the next task, which processor trials may we omit while preserving every committed reservation? This question separates the simulated workflow makespan $M$ from the host planning time $T$. A reduction in $M$ would reveal a broken invariant in this experiment. A reduction in trial count alone says little about $T$.
+
+We make three contributions within this model. First, we connect an incumbent finish to a guarded test on individual link calendars and prove prefix equivalence even when checks are selectively disabled. Second, we isolate what subwindows add through an attainable tie and an overload with the same incumbent. Third, a grouped holdout measures both extra exclusions and their cost against a matched single window and a simpler fixed control. The evidence favors retaining the simpler control for this implementation.
+
+\section{Related work}
+The upward rank and insertion step follow the HEFT approach of Topcuoglu et al.~\cite{D1}. Contention-aware list scheduling already maps dependency edges onto heterogeneous links~\cite{D3}. Sinnen et al.~\cite{D4} describe tentative scheduling and undoing reservations before evaluating the next processor. Our reference, called \m{Full}, specifies a particular input order, route rule and replay semantics. We evaluate fidelity to that implementation. We do not claim a new list priority or reproduce the duplication results of those studies.
+
+The closest overload test is the unary-resource subset check with a $\Theta$-tree~\cite{W1}. Timetable edge finding also accounts for compulsory load and residual demand~\cite{W4}. We use the strict overload relation in the text of \cite{W1}, Section 3. In exact arithmetic the non-strict comparison in the adjacent pseudocode would discard the tie in Section~\ref{sec:witness}. Here a system of tentative hop bounds arises separately for each placement, and existing reservations are immutable. The additional requirement is to preserve a particular greedy winner, including its exact tie rule.
+
+Rational deployment of expensive heuristics weighs downstream savings against evaluation cost~\cite{A1}. SEER estimates the usefulness of energetic reasoning after cheaper filtering~\cite{A2}. Reasoning under temporary assumptions to derive a contradiction also appears in project scheduling~\cite{X4}. These precedents motivate separating the decision to run a test from the evidence needed to reject a placement. Our contribution concerns this separation under fixed routes, finite-precision insertion and independent replay. We make no priority claim for subset overload, residual capacity or conditional invocation.
+
+\section{Materials and methods}
+\subsection{Reference planner and evaluation boundary}
+An acyclic graph has tasks $i$ of work $w_i$ in million instructions (MI) and edges carrying bytes. Tasks are released at zero. Processor $p$ has speed $v_p$ in MI/s, one non-preemptive slot and a per-task memory limit. Duration is $c_{ip}=w_i/v_p$. A directed link with latency $\ell$ and bandwidth $B$ bytes/s serves a message of $x$ bytes exclusively for $\ell+x/B$ seconds. Intervals are half open. Each hop can start as soon as the preceding hop finishes. Independent links can operate concurrently. Local and zero-byte dependencies still require producer completion.
+
+The upward rank adds the average compute time on eligible processors to the maximum, over successors, of successor rank plus static edge cost. A sink adds zero. Equal ranks retain topological order. A remote message uses a minimum-service path for its size with deterministic tie resolution. For each eligible processor, \m{Full} handles inputs in source-ID and outgoing-edge order, inserting each hop in its earliest gap. A candidate sees committed reservations and its own earlier insertions. It cannot change a rival's calendars. After all inputs arrive, it inserts the task into the first fitting compute gap. Write $E(p)$ for that trial's finish on the current prefix. The smallest key $(E(p),p)$ wins. Only the winner's intervals are committed.
+
+The simulator receives only the mapping and final order on each slot. It requests transfers hop by hop when their inputs are available, processing simultaneous completions before new requests and using a fixed event order. It can produce a different timeline from the planner. We compare each variant's replay with the reference replay, never with an assumption that the planner predicted the execution exactly.
+
+\subsection{From a candidate finish to a local certificate}
+Let $U$ be the best finish from already completed trials of this task. Ignoring link waiting, add each route's service times to its producer finish. Insert the task after the maximum of these optimistic arrivals in the committed compute calendar to obtain a lower bound $L(p)$. Advancing a release or removing reservations keeps every formerly feasible start available. Monotonicity of addition along each route and then on the compute slot gives $L(p)\le E(p)$.
+
+Suppose $E(p)\le U$. In exact arithmetic the compute start is at most $U-c_{ip}$. This is the deadline used by the \m{capacity} envelope. The \m{tight} variant scans the old compute gaps backwards up to $U$. If $[l,e)$ is the latest clipped gap long enough, the start is at most $S=e-c_{ip}$. On a message with hops $1,\dots,k$, producer finish $f$ and service times $t_h$, necessary bounds are
+\begin{equation}
+ r_h=f+\sum_{j<h}t_j,\qquad d_h=S-\sum_{j>h}t_j .
+ \label{eq:bounds}
+\end{equation}
+Every hop must start at or after $r_h$ and end by $d_h$. No favorable assumption about upstream waiting is used to reserve the downstream link.
+
+\begin{lemma}[Single-link certificate]\label{lem:link}
+On one directed link let $\mathcal B$ be the union of committed intervals and $W=[a,b)$. For each pending hop let $p_h$ lower-bound its occupancy. If a candidate can match $U$, then
+\begin{equation}
+ \sum_{h:\ r_h\ge a,\ d_h\le b}p_h \;\le\; |W\setminus\mathcal B|.
+ \label{eq:capacity}
+\end{equation}
+\end{lemma}
+\begin{proof}
+Each counted hop must fit wholly inside $W$. Its interval is disjoint from the committed intervals and from every other counted hop on this link. Summing their lower bounds gives the inequality. Pending hops enter the demand once. Charging them to $\mathcal B$ as well would double count them. A single strict violation suffices by contradiction.
+\end{proof}
+
+\m{tight} checks one envelope $[\min_h r_h,\max_h d_h)$ per link used by a pending hop. Fixed multi-window search, denoted \m{fast} in the archive, first performs those identical checks and then searches links with several pending hops. The name identifies the scan implementation and implies no time advantage. No deficits from overlapping windows are added.
+
+\subsection{Endpoint search and finite precision}\label{sec:precision}
+A violating interval with positive demand can be shrunk to the earliest release and latest deadline of its counted hops. Demand remains and free capacity cannot increase. Thus in exact arithmetic release/deadline pairs suffice for this whole-hop test. With common deadlines, insert equal-release groups in decreasing release order and check each suffix.
+
+For different deadlines, sweep deadlines $b$ in increasing order. Activate all hops with $d_h=b$ before querying. Let $F(t)$ measure free link time from the earliest release through $t$. A tree ordered by release stores total active demand $Q$ and $H=\max_a(F(a)+\sum_{h:\,r_h\ge a}p_h)$ over active releases and hops within the node. For nonempty left and right children,
+\begin{equation}
+ Q=Q_L+Q_R,\qquad H=\max(H_L+Q_R,H_R).
+\end{equation}
+A suffix starting on the left includes all active demand on the right. At the root $H>F(b)$ identifies an overloaded suffix in exact arithmetic. Empty children are omitted. This is a free-time version of the unary-resource recurrence~\cite{W1}.
+
+\topic{Safe arithmetic}
+Assume binary64 with nearest rounding, gradual underflow, no reassociation and identical service and addition order in bound and trial code. Denote rounding by $\fl$ and adjacent values towards positive infinity and zero by $\up$ and $\dn$. A serial sum starting at the latest committed finish, adding all candidate services and computation in trial order, upper-bounds every clock because waits extend at most to previous finishes. An unverified rounding mode, nonfinite bound, zero duration requiring a trial or minimum duration no larger than one upward spacing there forces a full trial. This guard preserves the reference's ability to expose clock-advance errors. Route validation is retained.
+
+The first filter requires $L>\up(U)$. The uncertain strip $U<L\le\up(U)$ goes to trial. If $\fl(s+t)\le e$ then $s+t\le\up(e)$, so a safe latest start is
+\begin{equation}
+ \min\{e,\up(\fl(\up(e)-t))\}.
+\end{equation}
+Use this operation for computation and then backwards hop by hop. Test each compute gap's left edge with the reference addition. Forward release bounds use the same rounded additions as a trial without waiting. Under the hypothesis $E(p)\le U$, each occupied interval is at least $t_h-(\up(U)-U)$ long because the rounding loss at any finish up to $U$ is at most this spacing. Take $p_h=\dn(\fl(t_h-(\up(U)-U)))$. Nonpositive demand bounds or unreliable arithmetic trigger a trial.
+
+Accumulate demand in original input order with $\dn(\fl(D+p_h))$. For each actual free gap inside $W$, expand both subtraction and addition upward to obtain $A$. Consequently $D\le\sum p_h\le |W\setminus\mathcal B|\le A$ for a matching placement. Only $D>A$ authorizes window rejection. Sum adjacent free segments upward at release endpoints and downward at deadlines. Skip a batch only when the root upper bound is no larger than the lower bound on $F(b)$. For a common deadline compare an upward suffix sum with downward free capacity. Otherwise it proposes a witness for this original-calendar check. If verification fails, the differing-deadline search enumerates all endpoint pairs because another window could have been obscured by rounding. An uncertain common-deadline suffix is verified and scanning continues if necessary. No rounded prefix difference alone certifies a loss.
+
+\topic{Cost and completeness}
+For $q$ pending hops on a link, sorting and tree operations take $O(q\log(q+1))$ work and $O(q)$ extra space. Calendar accesses are additional. A query locates a gap among $k$ reservations in $O(\log(k+1))$ time then visits intersecting intervals. Repeated suffix verification can cost $O(q^2)$, and full fallback costs $O(q^3)$ plus calendar work. For the same valid hop bounds, \m{fast} and endpoint enumeration agree on rejection under the same outward verifier. Their witnesses can differ. This does not certify general feasibility. One two-second hop cannot fit two separated one-second gaps, even though total capacity equals its demand.
+
+\subsection{Selective invocation and decision equivalence}
+The adaptive method \m{multi} first decides whether to build tight envelopes and, on passage, whether to scan subwindows. The first decision to skip sends a placement directly to trial. The second skip bypasses only the scan. A 64-bin index combines remote positive-byte input count ($\le1,2,3$--$4,\ge5$), an indicator of repeated final links, an indicator of any committed finish on a route link after that input's release, and slack $U-L$ (zero, positive through $c_{ip}$, then through $4c_{ip}$, or larger). The indicators are inexpensive proxies. They cannot certify loss.
+
+For each stage and reached bin, calibration estimates the probability of an additional rejection times the mean trial cost saved on hits, less the mean incremental check cost. A positive estimate, a hit and at least 32 observations enable that check. The development table (seed 6100) was frozen before the holdout. A missing bin skips the check. No case identifier, future event or live timing enters the mask. Fixed gates recover \m{lower}, \m{tight} and \m{fast}. The loose deadline and shadow controls are separate.
+
+\begin{center}
+\begin{minipage}{.97\linewidth}
+\small\hrule\medskip
+\textbf{Algorithm 1. Selecting one processor on an immutable prefix}\\[2pt]
+1.\enspace Validate routes and compute lower bounds. Visit eligible positions by $(L,p)$.\\
+2.\enspace For each position, go to line 6 if no incumbent exists or a guard fails.\\
+3.\enspace Otherwise skip this position if $L>\up(U)$. If $L>U$ or no remote input exists,\\
+\hspace*{1.55em}go to the trial in line 6.\\
+4.\enspace If the first gate is off or bounds fail, go to line 6. Test the tight envelopes.\\
+\hspace*{1.55em}Skip this position only on verified strict overload.\\
+5.\enspace When enabled, test subwindows. Skip only with the same strict evidence.\\
+6.\enspace Run the isolated trial. Retain the smaller key and its complete reservations.\\
+7.\enspace After all positions, commit the retained trial once.\par\smallskip
+\hrule
+\end{minipage}
+\end{center}
+
+\begin{theorem}[Prefix equivalence]\label{thm:prefix}
+For valid inputs on which the reference and guarded arithmetic operate as specified, any choices of optional gates preserve the reference winner, planned times and reservations after each task. The final slot order, deterministic replay and $M$ are identical.
+\end{theorem}
+\begin{proof}
+Fix a committed prefix. Each complete trial is a function of that prefix and the position. A call-local cache stores only immutable routes keyed by endpoints and message size. Reorder the reference trials from processor-ID order to the tested visit order, which leaves the lexicographic minimum unchanged. Induct on visits. The first position is fully tried. If the running keys agree, a skipped position has $E(p)>U$ by the lower bound or Lemma~\ref{lem:link} with the guards above. Evaluating it could not alter the minimum. A retained trial gives the same key and intervals on both sides. Equal finishes stay eligible, so even a smaller ID visited later wins correctly.
+
+Now induct on tasks, starting from empty calendars. Identical prefixes give the same next task, eligible positions, winning key and committed intervals. Private losing trials cannot affect the next prefix. Thus the mapping and inserted slot orders coincide. The simulator starts from the same state and applies the same deterministic transition to each event batch. Its entire execution agrees. This last step requires no identity between planned and replayed link times.
+\end{proof}
+
+\subsection{A strict separation and a tie}\label{sec:witness}
+A four-task construction makes the boundary observable from an empty prefix. Producers B, C and A finish at time 1 on processors 0, 1 and 2. Only processors 3 and 4 can run their join, which takes two seconds. The lower-bound order visits processor 4 first ($L=9$), establishing $U=12$. Processor 3 has $L=11$. Its shared final link has no old reservations and must deliver by 10 to match $U$. In input order B, C, A the release and service pairs are $(7,2),(7,2),(1,1)$. A can insert before B and C. The envelope $[1,10)$ passes since $5\le9$, while $[7,10)$ has demand $4>3$. The full trial finishes at 13. With outward rounding, demand still exceeds 3.99 and free capacity stays below 3.01.
+
+\begin{figure}[ht]
+\centering\includegraphics[width=.94\linewidth]{figures/witness.pdf}
+\caption{Reference trial on processor 3, drawn in service order. A arrives at 1. B and C both become available at 7. The dashed line marks the latest permitted last-hop finish. Shortening C by one second makes the lower-ID placement win the tie.}
+\label{fig:witness}
+\end{figure}
+
+The paired construction changes C's message size and two link rates to keep its upstream release and the competing trial unchanged. The final service of C is now one second. Demand equals capacity in the suffix, and processor 3 finishes at 12 (Figure~\ref{fig:witness}). In exact arithmetic rejecting equality here would discard the winner. With outward bounds, $D<3<A$ in this tie, so changing only the last floating-point comparison need not reproduce that error. These are mechanism tests excluded from the holdout. An independent integer oracle enumerated windows on 3,000 small link calendars, including translations near $2^{52}$, to challenge the implementation.
+
+\subsection{Frozen evaluation design}
+The protocol, source digests, masks and input manifest were committed before scheduling the holdout. We excluded 1,384 historical records and separate mechanism fixtures. A digest of task count and sorted directed edges with their IDs detects repeated numbered structures. It does not detect graph isomorphism. All network and bandwidth variants stay with their base DAG. There are 58 synthetic and seven trace-derived base graphs, giving 184 distinct configurations.
+
+\topic{Controlled graphs}
+The primary stratum has 40 graphs of 100 tasks (seeds 870100--870139), with three networks each. Each 50-task wave contains 32 producers, eight joins of specified degree $k\in\{4,8,16,32\}$ and ten two-input consumers. Producer work is either equal or dispersed in pairs around 1000 MI. The target subset uses $k\ge16$ and either shared network (20 bases, 40 configurations). The 50- and 500-task groups use 12 and six bases with two networks each.
+
+Eight processors repeat speeds $(500,1000,1000,2000)$ MI/s. All held-out tasks fit individually. Latency is zero. For $B=2^{24}$ bytes/s, direct pairs have bandwidth $B$, shared final paths use two hops at $2B$, and the three-hop network shares a rack uplink and destination link at rates $(4B,4B,2B)$. Equal unloaded path times isolate contention patterns more closely than a uniform per-hop rate would.
+
+\topic{Public traces}
+We used WfCommons~\cite{WF} and Pegasus records from WfInstances~\cite{DATA}, pinned to Git revision \key{9a553f8} (WfFormat 1.6). The repository's archival citation and the exact input revision are distinct. Four Montage and three Seismic Cross Correlation records supplied new source instances in previously studied applications. Recorded seconds are converted at 1000 MI/s. File matches supply edge bytes, retaining zero-byte dependencies. Each base contributes the three networks and a three-hop variant scaled to a communication-to-computation ratio of five. This ratio divides mean no-queue edge time over different ordered processor pairs, including zero-byte edges, by mean task time across processors. The traces seed simulated inputs. No production cluster was benchmarked.
+
+\topic{Controls and audit}
+The only equivalence reference is \m{Full}. The strong fixed comparator \m{capacity} was chosen on development data. The \m{lower} control uses only $L$. The \m{slot} variant adds a tightened envelope after the loose test. The direct \m{tight} and \m{fast} pair captures the full cost of adding subwindows, including preparation. The \m{packed} control prepares the same hop arrays without scanning. Adaptive \m{single} permits only the first gate, and \m{relax} reduces its minimum sample count to one. The remaining policies are \m{multi}, a density-triggered \m{pressure}, a hit-prediction \m{predict} and a \m{shadow} policy that checks but completes all trials. We disable extra pre-routing bounds, upstream reservation propagation and early trial termination. Pruned variants use the same visit order. Each timed call starts with an empty route cache. Separate detailed runs reconstruct the running incumbent against all reference trials and compare commitments, calendars, final slots and independent replays.
+
+\topic{Measurement}
+On one Intel Core i9-14900HX host we used Windows MSVC 19.44 with \key{/O2} and WSL2 GCC 15.2 with \key{-O3}, run sequentially without core pinning. Each build has two independent processes (seeds 8706101 and 8706102). For each input and each of 18 method pairs, each process warms up in reverse first-round order and runs five AB and five BA rounds in shuffled order. $T$ covers the complete lightweight scheduling call, including sorting, allocation, cache construction, features, gates, checks, trials and result construction. Input conversion, static average-cost setup, detailed diagnostics, serialization, replay and destruction of the returned result are outside the timer.
+
+\topic{Inference}
+For input $i$ and ordered pair $A/B$ we compute
+\begin{equation}
+ R_i=\frac{\operatorname{median}_{r=1}^{20} T_{i,r,A}}
+           {\operatorname{median}_{r=1}^{20} T_{i,r,B}},
+ \qquad R=\operatorname{median}_{i\ \mathrm{in\ stratum}} R_i .
+ \label{eq:ratio}
+\end{equation}
+Values above one favor $B$. Following the empirical resampling principle~\cite{BOOT}, our protocol resamples base graphs within each stratum with replacement 20,000 times. Each draw keeps all associated configurations and both methods together. Linear interpolation at zero-based index $(n-1)p$ gives percentile bounds. Four planned comparisons across two builds give eight tests. We report nominal 95\% and Bonferroni-adjusted 99.375\% intervals. A positive claim requires an adjusted lower limit strictly above one, complete equivalence and data, plus small-graph median and minimum ratios of at least $1/1.05$ and $1/1.20$ for that pair. Other contrasts are descriptive.
+
+\topic{Use of generative AI}
+OpenAI Codex assisted with software, experiment automation, literature and numerical checks, interpretation, plotting code and drafting. All figures derive from recorded data or the specified example.
+
+\clearpage
+\section{Results}
+\subsection{Equivalence and additional discrimination}
+Both builds agreed with \m{Full} on all 28,264 task prefixes and their committed schedules, link reservations, slot orders, replays and makespans. The audit covered 226,112 feasible positions and preserved 13,335 ties with a running incumbent in lower-bound order. Decompressed DAGs, position decisions and replay records agreed across builds. Host-dependent memory estimates and timings were evaluated separately. Each build supplied 3312 input--pair comparisons, or 66,240 paired rounds, with no failures, missing comparisons or clock-resolution exclusions.
+
+\begin{table}[ht]
+\centering
+\caption{Complete trials and calendar queries. Coverage counts configurations with extra rejections. Target is a subset of Primary. The total counts each configuration once. Calendar queries and trials have different costs.}
+\label{tab:work}
+\small\setlength{\tabcolsep}{4.4pt}
+\begin{tabular}{lrrrrrrr}
+\toprule
+& & &\multicolumn{3}{c}{Complete trials}&\multicolumn{2}{c}{Calendar queries}\\
+\cmidrule(lr){4-6}\cmidrule(lr){7-8}
+Group & Bases & Coverage & tight & fast & Saved & tight & fast\\
+\midrule
+\tablefile work.tex
+\bottomrule
+\end{tabular}
+\end{table}
+
+Across the holdout, \m{lower} completed 63,316 trials and \m{capacity} completed 56,399. With the slot deadline fixed, \m{fast} eliminated 688 additional trials relative to \m{tight} and lost no exclusions (Table~\ref{tab:work}). This is 1.24\% of the surviving trials. The change removed 20,392 trial hops (477,588 to 457,196) and added 302,606 calendar queries. The scan counter of 185,103 counts suffix releases, tree-root batches and explicit fallback windows. A root can summarize multiple windows.
+
+The target contributed 218 exclusions in 39 of 40 configurations. Montage supplied 96, including 44 in the four bandwidth-scaled variants. Seismology supplied none despite high fan-in, while calendar queries rose from 114 to 9750. Its small number of joins leaves little opportunity to advance beyond cheap tests. Just 30 positions reached the first adaptive check across those 12 configurations. High in-degree alone is a weak criterion for paying for subwindow search.
+
+\topic{Checks outside the primary group}
+In the 500-task group, fixed subwindows saved 183 trials and increased query count more than fivefold. Exploratory \m{tight}/\m{fast} ratios were 0.869 and 0.888 in build order. The corresponding ratios were 0.951 and 0.963 on Montage, and 0.900 and 0.944 on Seismology. These small strata help identify failure modes. The extra configurations of each trace share one base and give no additional independent source.
+
+\clearpage
+\subsection{Timing against matched and strong controls}
+Table~\ref{tab:main} gives all eight planned tests. Figure~\ref{fig:ratios} shows the adjusted intervals relative to parity. On the primary group, \m{fast} took longer than \m{tight} in 105 of 120 MSVC configurations and 114 of 120 GCC configurations. Its worst small-graph ratios of 0.820 and 0.793 both breached the 20\% limit. On the target subset it also fell behind the cheaper \m{lower} control on both builds.
+
+\begin{table}[!ht]
+\centering
+\caption{Planned tests. Slow counts configurations in which the right method took longer. Guard indicates whether the same pair passed both small-graph constraints. An adjusted lower limit above 1 is also required.}
+\label{tab:main}
+\footnotesize\setlength{\tabcolsep}{3.3pt}
+\begin{tabular}{lllrccrc}
+\toprule
+Group & Pair $A/B$ & Build & $R$ & 95\% & 99.375\% & Slow & Guard\\
+\midrule
+\tablefile main.tex
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering\includegraphics[width=.97\linewidth]{figures/ratios.pdf}
+\caption{Paired planning-time ratios with adjusted bootstrap intervals. Circles and squares denote builds on the same host. Only one interval lies wholly above parity.}
+\label{fig:ratios}
+\end{figure}
+
+The only comparison meeting all criteria was target \m{lower}/\m{multi} under MSVC. Its ratio of 1.071 corresponds to roughly 6.6\% less time at this ratio. GCC yielded 1.015 with an adjusted interval spanning one. Changing the target comparator from \m{lower} to \m{capacity} gave exploratory ratios of 0.999 and 0.991. On the primary group, both adjusted intervals for \m{capacity}/\m{multi} were below one. The adaptive result depends on the chosen control.
+
+The pooled result can conceal a small within-process effect. For \key{s870126\_middle}, the MSVC target \m{lower}/\m{multi} ratio was 0.829, while its process-specific ratios were 0.992 and 1.009. Taking two separate medians over pooled rounds can yield a ratio outside the range of the two process ratios. The supplemental records retain both components.
+
+\clearpage
+\subsection{Where the extra time appears}
+\begin{table}[ht]
+\centering
+\caption{Exploratory primary comparisons. Each row is timed independently. Median ratios cannot be multiplied to reconstruct another row. Intervals are nominal.}
+\label{tab:other}
+\small\setlength{\tabcolsep}{8pt}
+\begin{tabular}{lrrrr}
+\toprule
+&\multicolumn{2}{c}{MSVC}&\multicolumn{2}{c}{GCC}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Pair & $R$ & 95\% & $R$ & 95\%\\
+\midrule
+\tablefile other.tex
+\bottomrule
+\end{tabular}
+\end{table}
+
+Relative to \m{Full}, the fixed multi-window implementation improved typical time under MSVC and lost time under GCC. The simpler \m{capacity} control was already competitive (Table~\ref{tab:other}). In the matched comparison, preparing hop buckets without scanning incurred a small penalty. The larger loss appeared in \m{packed}/\m{fast}, which adds scanning and avoids certified trials. In the target subset the \m{packed}/\m{fast} ratios were 0.871 and 0.846. These are net effects on the whole scheduling call. They do not time individual tree operations.
+
+\begin{figure}[ht]
+\centering\includegraphics[width=.98\linewidth]{figures/cases.pdf}
+\caption{All 120 primary configurations per build. Each point pairs additional \m{fast} exclusions with its \m{tight}/\m{fast} time ratio. Squares mark zero additions. Points can overlap. This post hoc diagnostic does not change group membership or the tests.}
+\label{fig:cases}
+\end{figure}
+
+In the 78 primary configurations with at least one added exclusion, \m{fast} was slower in 72 under MSVC and 77 under GCC (Figure~\ref{fig:cases}). The corresponding counts for the other 42 were 33 and 37. Even when work is eliminated, the total cost of preparing and checking all relevant links can outweigh the avoided insertions.
+
+\clearpage
+\subsection{Adaptive coverage and missed rejections}
+The first gate enabled 21,698 of 24,643 eligible checks. Of 7798 possible first-stage rejections, 7081 were realized and 717 missed. All misses occurred below the 32-observation threshold. Completely unseen bins accounted for 27 visits and two misses. Lowering the minimum to one added 1860 checks and recovered 628 rejections. Both nominal 95\% primary \m{single}/\m{relax} intervals still include parity.
+
+The frozen second gate enabled zero of 14,617 opportunities to run a scan. Of the 688 extra exclusions achievable with fixed scanning, 72 never reached this gate and 616 reached it with the gate off. Thus the \m{single}/\m{multi} difference measures additional preparation and control overhead. The mask for predicting hits alone happened to match the net-benefit mask. This experiment cannot establish that modeling cost improved the enabled set.
+
+\topic{Audit correction}
+The archived summary column \key{outcomes.csv:missed} read a missing counter as zero. We reconstructed missed opportunities from paired position flags and cross-checked trial differences and gate totals in both builds. The corrected \key{opportunities.csv} supplies the counts above. The historical table remains available. No timing, schedule, fitted threshold or inclusion rule was changed.
+
+\section{Discussion}
+\topic{A regression despite fewer trials}
+On target case \key{s870118\_middle}, MSVC \m{lower}/\m{fast} was 0.697. Despite cutting trials from 314 to 270, median planning time rose from 1.6174 to 2.3211 ms, an increase of 703.7 microseconds or 43.5\%. Only nine of those 44 saved trials came from subwindows beyond the tight envelope. On this same configuration, GCC gave 0.831.
+
+For primary \m{capacity}/\m{multi}, 52 of 120 configurations changed direction between AB and BA in each build. A sign change indicates sensitivity and does not identify its cause. Retaining process, order and individual time fields matters most near parity.
+
+\topic{Applicability}
+A useful subwindow needs concentrated mandatory work inside a region with too little residual capacity, while a larger envelope still passes. Slack distributed outside the region creates this separation. Fragmentation, partially intersecting ranges and conflicts involving multiple resources may still require full trials. If cheap tests already dispose of most positions, expensive preparation has few chances to pay. A future test could defer bucket construction until a scan is enabled. The present measurements cannot establish the savings of that change. Reusing these holdout graphs to tune such a policy would require a new independent evaluation.
+
+\topic{Threats to validity}
+Two builds on one laptop do not isolate compiler, operating system, virtualization, hardware or frequency effects. Cluster resampling covers variability across the sampled base graphs, without modeling temporal system noise. The target overlaps the primary group. Four and three trace sources support limited descriptive comparisons, even with many resamples. The applications and synthetic generator were familiar from development. Shared bandwidth, movable reservations, dynamic routing or an objective combining several task completions would require a new proof. The audit establishes neither optimality nor real-cluster speed.
+
+\section{Conclusions}
+An incumbent finish can exclude a processor through a strict overload on one fixed link while preserving all committed decisions and their replay. A feasible equal-finish construction explains why the inequality must be strict. On the frozen holdout, subwindows added 688 exclusions but did not repay their cost against the matched single window. Conditional invocation provided limited evidence against a cheaper lower bound and no primary advantage against the fixed capacity comparator. We retain the simpler fixed comparator.
+
+\section*{Statements and supporting material}
+\topic{Data availability statement}
+The \href{https://github.com/ajsjsjjbshshsj/HCDS/tree/a4a68a6cc37f84d58db0ee16edad1eeef9b2c813}{protocol and source freeze} precedes the \href{https://github.com/ajsjsjjbshshsj/HCDS/tree/601725e86654b23feee9768e578b9cd023c0d700/examples/step87}{raw archive, manifests and corrected diagnostics}. The archive includes the seven input records, provenance, conversion and license notices. Supplementary files provide reconstruction commands, figure data, all 216 stratum-by-build contrasts and regression cases.
+
+\topic{Author contributions, funding and conflicts of interest}
+Pending individual author confirmation, including responsibility for analysis, writing and code, funding sources and any competing interests. This draft records no declarations on behalf of a person.
+
+\topic{Acknowledgments and AI disclosure}
+The methods section describes assistance by OpenAI Codex. The authors must confirm tool versions, review of the outputs, any additional assistance and responsibility for the final text. No software tool is listed as an author.
+
+\begingroup\small\raggedright
+\begin{thebibliography}{11}
+\setlength{\itemsep}{3pt}\setlength{\parskip}{0pt}
+\input{sources.tex}
+\end{thebibliography}
+\endgroup
+\end{document}

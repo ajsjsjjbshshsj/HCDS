@@ -1,0 +1,8 @@
+group,arrived,enabled,possible,hits,missed,thin,thin_missed,unseen,unseen_missed,relax_missed,second_arrived,second_enabled,before_gate,reached_missed,relax_enabled
+primary,11733,9957,4216,3741,475,1715,475,21,0,59,6216,0,35,345,11094
+target,5364,4814,1925,1733,192,548,192,6,0,21,3081,0,17,201,5271
+small,1163,964,412,344,68,185,68,3,2,13,620,0,3,26,1078
+large,5311,4638,1725,1576,149,652,149,0,0,14,3062,0,28,155,5063
+montage,6406,6116,1426,1401,25,273,25,3,0,3,4715,0,6,90,6300
+seismology,30,23,19,19,0,7,0,0,0,0,4,0,0,0,23
+all,24643,21698,7798,7081,717,2832,717,27,2,89,14617,0,72,616,23558
