@@ -6,6 +6,7 @@
 #include "hcds/scheduling_cost.h"
 #include "hcds/simulation_types.h"
 
+#include <cstdint>
 #include <vector>
 
 namespace hcds {
@@ -17,10 +18,17 @@ struct ProcessorTrial {
     double finish_time_s;
 };
 
-// 两个开关仅控制结果明细与规划内静态路径复用，不改变候选或排序键。
+// 单次规划的可选审计。trial_hops 含中止前已执行的 partial_hops。
+struct PlanningWork {
+    std::size_t queries = 0, searches = 0, hits = 0, entries = 0;
+    std::size_t prepared_hops = 0, trial_hops = 0, partial_hops = 0;
+    std::uint64_t cache_build_ns = 0;
+};
+
 struct PlanningOptions {
     bool keep_trials = true;
     bool cache_routes = false;
+    PlanningWork* work = nullptr;  // 非拥有，每次调用清零。配对计时禁止开启。
 };
 
 struct TcaHeftResult {

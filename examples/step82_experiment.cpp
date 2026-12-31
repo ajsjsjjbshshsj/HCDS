@@ -1,5 +1,6 @@
 #include "step82_audit.h"
-#include "step82_design.h"
+#include "step83_design.h"
+#include "step83_audit.h"
 #include "record_csv.h"
 #include "step6_cases.h"
 #include "verify_pruning.h"
@@ -9,6 +10,7 @@
 #include <iostream>
 #include <limits>
 #include <tuple>
+#include <sstream>
 
 namespace step82 {
 using namespace hcds;
@@ -21,10 +23,14 @@ static_assert(Clock::is_steady);
 
 struct Evidence {
     Csv audit, positions, trials;
-    explicit Evidence(const std::filesystem::path& dir)
+    Evidence(const std::filesystem::path& dir, bool extended)
         : audit(dir / "audit.csv",
+                extended ?
+                "case,method,output,routing,feasible,evaluated,records,lower,capacity,slot,zero,numeric,"
+                "pre,stop,unsafe,memory,unreachable,queries,searches,hits,entries,cache_build_ns,"
+                "prepared_hops,trial_hops,partial_hops,tasks,reservations,hops,makespan_s,status" :
                 "case,method,output,routing,feasible,evaluated,records,lower,capacity,slot,zero,numeric,tasks,reservations,hops,makespan_s,status"),
-          positions(dir / "positions.csv", position_header),
+          positions(dir / "positions.csv", extended ? step83::position_header : position_header),
           trials(dir / "trials.csv", "case,method,task,processor,ready_s,start_s,eft_s") {}
     void close() {
         audit.file.close();
@@ -39,14 +45,15 @@ SimulationResult replay(const Case& c, const SimulationPlan& plan) {
 
 auto count_key(const PruningCounts& n) {
     return std::tie(n.feasible, n.evaluated, n.by_lower_bound, n.by_capacity, n.by_slot,
-                    n.zero_fallback, n.numeric_fallback);
+                    n.zero_fallback, n.numeric_fallback, n.by_pre, n.by_stop, n.unsafe);
 }
 
 void same_screening(const SpTcaHeftResult& ref, const SpTcaHeftResult& other) {
     check(count_key(ref.counts) == count_key(other.counts) &&
           ref.audit.size() == other.audit.size(), "audit counts changed");
     auto decision = [](const ScreeningRecord& r) {
-        return std::tie(r.task, r.processor, r.action, r.lower_bound_s, r.incumbent_s, r.checks);
+        return std::tie(r.task, r.processor, r.action, r.lower_bound_s, r.incumbent_s, r.checks,
+                        r.initial_s, r.certified, r.processed_hops, r.partial_ready_s, r.partial_bound_s);
     };
     auto proof = [](const CapacityProof& p) {
         return std::tie(p.link, p.latest_start_upper_s, p.window_start_s, p.window_end_s,
@@ -69,10 +76,11 @@ struct Run {
 class Study {
     const Case& c;
     const StaticCommunicationCosts costs;
-    std::array<SpTcaHeftResult, names.size()> reference;
+    const bool extended;
+    std::vector<SpTcaHeftResult> reference;
 
-    Run run(Variant v, bool audit) const {
-        const PlanningOptions options{v.detail, v.cache};
+    Run run(Variant v, bool audit, PlanningWork* work = nullptr) const {
+        const PlanningOptions options{v.detail, v.cache, work};
         if (v.method == 0) {
             const auto start = Clock::now();
             auto plan = FullTcaHeftScheduler{}.schedule(c.dag, c.ps, c.net, costs, options);
@@ -80,6 +88,14 @@ class Study {
             PruningCounts counts{};
             counts.feasible = counts.evaluated = plan.completed_trials;
             return {{std::move(plan), counts, {}}, std::chrono::duration_cast<Ns>(stop - start).count()};
+        }
+        if (v.method >= levels.size()) {
+            const bool pre = v.method == 6 || v.method == 8;
+            const bool early_stop = v.method == 7 || v.method == 8;
+            const auto start = Clock::now();
+            auto sp = FrontierScheduler{}.schedule(c.dag, c.ps, c.net, costs, pre, early_stop, audit, options);
+            const auto stop = Clock::now();
+            return {std::move(sp), std::chrono::duration_cast<Ns>(stop - start).count()};
         }
         const auto level = levels.at(v.method);
         const auto start = Clock::now();
@@ -105,35 +121,51 @@ class Study {
     }
 
 public:
-    explicit Study(const Case& input) : c(input), costs(c.costs()) {
-        for (std::size_t m = 0; m < names.size(); ++m)
+    Study(const Case& input, bool step83_mode)
+        : c(input), costs(c.costs()), extended(step83_mode),
+          reference(extended ? step83::names.size() : names.size()) {
+        for (std::size_t m = 0; m < reference.size(); ++m)
             reference[m] = run({m, true, false}, true).result;
     }
 
     void audit(Evidence& out) const {
         const auto& full = reference[0].schedule;
         const auto base = replay(c, full.plan);
+        std::size_t memory = 0;
+        for (const auto& task : c.dag.tasks())
+            for (ProcessorId p = 0; p < c.ps.size(); ++p)
+                memory += !c.ps.is_memory_feasible(p, task.memory_demand_mb);
+        const auto unreachable = c.dag.tasks().size() * c.ps.size() - memory - full.completed_trials;
         const auto disabled = SpTcaHeftScheduler{}.schedule(c.dag, c.ps, c.net, costs, Level::Disabled);
         test::identical(full, base, disabled.schedule, replay(c, disabled.schedule.plan));
-        for (std::size_t m = 0; m < names.size(); ++m) {
+        for (std::size_t m = 0; m < reference.size(); ++m) {
             const auto& ref = reference[m];
             const auto& s = ref.schedule;
             if (m) {
                 const auto sim = replay(c, s.plan);
                 if (m == 1) test::identical(full, base, s, sim);
-                audit_positions(out.positions.file, c, full, base, ref, sim, names[m]);
+                if (m >= names.size()) {
+                    step83::audit_positions(out.positions.file, c, full, base, ref, sim, step83::names[m]);
+                } else if (extended) {
+                    // 老方法仍完整复核，历史审计有自己的表头，不混入新表。
+                    std::ostringstream discard;
+                    audit_positions(discard, c, full, base, ref, sim, names[m]);
+                } else {
+                    audit_positions(out.positions.file, c, full, base, ref, sim, names[m]);
+                }
             }
             // 相同的试排明细只归档一次，下面逐项核对各输出模式。
             for (TaskId i : s.scheduling_order) {
                 for (auto& x : s.trials.at(i)) {
-                    out.trials.row(c.name, names[m], i, x.processor_id,
+                    out.trials.row(c.name, step83::names[m], i, x.processor_id,
                                    x.data_ready_time_s, x.start_time_s, x.finish_time_s);
                 }
             }
             for (bool cache : {false, true}) {
                 for (bool detail : {false, true}) {
                     const Variant v{m, detail, cache};
-                    const auto audited = run(v, true).result;
+                    PlanningWork w;
+                    const auto audited = run(v, true, extended ? &w : nullptr).result;
                     same_screening(ref, audited);
                     verify(v, audited);
                     const auto timed_mode = run(v, false).result;
@@ -144,6 +176,15 @@ public:
                     const auto& n = timed_mode.counts;
                     std::size_t hops = 0;
                     for (const auto& x : plan.reservations) hops += x.hops.size();
+                    if (extended) {
+                        out.audit.row(c.name, step83::names[m], v.output(), v.routing(), n.feasible, n.evaluated,
+                                      records, n.by_lower_bound, n.by_capacity, n.by_slot, n.zero_fallback,
+                                      n.numeric_fallback, n.by_pre, n.by_stop, n.unsafe, memory, unreachable,
+                                      w.queries, w.searches, w.hits, w.entries, w.cache_build_ns,
+                                      w.prepared_hops, w.trial_hops, w.partial_hops,
+                                      plan.scheduling_order.size(), plan.reservations.size(), hops, base.makespan_s, "ok");
+                        continue;
+                    }
                     out.audit.row(c.name, names[m], v.output(), v.routing(), n.feasible, n.evaluated,
                                   records, n.by_lower_bound, n.by_capacity, n.by_slot, n.zero_fallback,
                                   n.numeric_fallback, plan.scheduling_order.size(), plan.reservations.size(),
@@ -154,13 +195,13 @@ public:
     }
 
     void time_pairs(Csv& csv, unsigned process, std::mt19937& rng, Ns::rep resolution) const {
-        auto pairs = comparisons();
+        auto pairs = extended ? step83::comparisons() : comparisons();
         permute(pairs, rng);
         std::size_t id = 0;
         for (const auto& pair : pairs) {
             ++id;
             const auto orders = balanced_orders(rng);
-            const auto a = pair.a.label(), b = pair.b.label();
+            const auto a = step83::label(pair.a), b = step83::label(pair.b);
             // 每对先按与首轮相反的次序预热一遍。保留两份结果直到第二端返回，
             // 避免两次计时之间做校验、文件输出或销毁第一份返回值。
             for (std::size_t r = 0; r <= orders.size(); ++r) {
@@ -204,35 +245,36 @@ std::vector<Case> development() {
     return cases;
 }
 
-void execute(const std::filesystem::path& dir, const std::string& action) {
+void execute(const std::filesystem::path& dir, const std::string& action, bool extended) {
     auto cases = development();
     if (action == "smoke") cases = {cases.at(0), cases.at(74), cases.at(80)};
     std::filesystem::create_directories(dir);
     std::string current;
     try {
         if (action == "audit" || action == "smoke") {
-            Evidence out(dir);
+            Evidence out(dir, extended);
             for (const auto& c : cases) {
                 current = c.name;
-                Study(c).audit(out);
+                Study(c, extended).audit(out);
             }
             out.close();
-            std::cout << "verified " << cases.size() << " inputs, 20 variants each\n";
+            std::cout << "verified " << cases.size() << " inputs, " << (extended ? 36 : 20) << " variants each\n";
             return;
         }
         if (action != "1" && action != "2") throw std::invalid_argument("invalid process");
         const unsigned process = action == "1" ? 1u : 2u;
-        std::mt19937 rng(seed + process);
+        const auto process_seed = (extended ? step83::seed : seed) + process;
+        std::mt19937 rng(process_seed);
         permute(cases, rng);
         const auto tick = clock_resolution();
         Csv meta(dir / ("clock" + action + ".csv"), "process,seed,resolution_ns,clock_num,clock_den");
-        meta.row(action, seed + process, tick, Clock::period::num, Clock::period::den);
+        meta.row(action, process_seed, tick, Clock::period::num, Clock::period::den);
         meta.file.close();
         Csv rows(dir / ("timings" + action + ".csv"),
                  "case,process,pair,round,order,a,b,a_ns,b_ns,a_trials,b_trials,status");
         for (const auto& c : cases) {
             current = c.name;
-            Study(c).time_pairs(rows, process, rng, tick);
+            Study(c, extended).time_pairs(rows, process, rng, tick);
         }
         rows.file.close();
         std::cout << "timed " << cases.size() << " inputs, process " << process << '\n';
@@ -244,8 +286,10 @@ void execute(const std::filesystem::path& dir, const std::string& action) {
 }  // namespace step82
 
 int main(int argc, char** argv) try {
-    if (argc != 3) throw std::invalid_argument("usage: step82_experiment DIR audit|1|2|smoke");
-    step82::execute(argv[1], argv[2]);
+    const bool extended = argc == 4 && std::string(argv[3]) == "--step83";
+    if (argc != 3 && !extended)
+        throw std::invalid_argument("usage: step82_experiment DIR audit|1|2|smoke [--step83]");
+    step82::execute(argv[1], argv[2], extended);
     return 0;
 } catch (const std::exception& ex) {
     std::cerr << ex.what() << '\n';

@@ -161,3 +161,19 @@ python -B -m pytest -p no:cacheprovider -q
 [结果和复现指南](../docs/step82_results.md) · [计时协议](../docs/step82_protocol.md) · [归档数据](step82/)
 
 用 `python -B examples/verify_step82.py examples/step82/msvc` 和 `python -B examples/verify_step82.py examples/step82/gcc` 从封存记录重建。另开计时用 `python -B examples/step82.py build-step82 build-step82/local`，需单配置 Release 和新输出目录。该入口不接受留出种子。
+
+## Step 8.3 寻路、缓存与试排早停
+
+[结果](../docs/step83_results.md) · [安全证明](../docs/step83_safety.md) · [计时协议](../docs/step83_protocol.md) · [字段](../docs/data_schema.md#step-83-前置成本与消融) · [归档](step83/)
+
+原有计时入口加 `--step83`，默认仍为 Step 8.2。需要单配置 Release。下例第一条仅运行三个小样本的审计，第二条执行 176 例完整实验，输出目录须为新目录。归档核验无需重新计时。归档所在版本可加 `--sources` 核对源码摘要。
+
+```sh
+build-step83/step82_experiment build-step83/example smoke --step83
+python -B examples/step82.py build-step83 build-step83/new-run --step83
+python -B examples/verify_step83.py build-step83/new-run/data --sources
+python -B examples/verify_step83.py examples/step83/msvc
+python -B examples/verify_step83.py examples/step83/gcc
+```
+
+最小示例应输出 `verified 3 inputs, 36 variants each`。另见[手算四输入例](../cpp/tests/test_step83_audit.cpp)，8 跳中完成第 6 跳时得到 13 s 的完成下界，严格晚于 12 s 的已知方案。

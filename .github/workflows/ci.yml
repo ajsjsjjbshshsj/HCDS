@@ -41,3 +41,5 @@ jobs:
         run: python -B examples/build_step7_defense.py --check
       - name: Reconstruct Step 8.2 paired development results
         run: python -B examples/verify_step82.py examples/step82/${{ startsWith(matrix.os, 'windows') && 'msvc' || 'gcc' }}
+      - name: Reconstruct Step 8.3 route and stop ablations
+        run: python -B examples/verify_step83.py examples/step83/${{ startsWith(matrix.os, 'windows') && 'msvc' || 'gcc' }}

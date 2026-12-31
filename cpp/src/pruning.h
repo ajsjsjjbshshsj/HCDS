@@ -31,7 +31,13 @@ public:
         PlanningRoutes& routes, const TcaHeftResult& prefix,
         const std::vector<IntervalCalendar>& slots) const;
 
-    bool eliminate(TaskId task, const BoundedPosition&, std::optional<double> incumbent,
+    static std::optional<BoundedPosition> prepare_one(
+        ProcessorId, double duration, const std::vector<Input>& inputs, const ProcessorSet& ps,
+        PlanningRoutes& routes, const TcaHeftResult& prefix, const IntervalCalendar& slot,
+        bool nearest);
+
+    void record(const ScreeningRecord&);
+    ScreeningRecord screen(TaskId task, const BoundedPosition&, std::optional<double> incumbent,
                    const NetworkTopology&, const IntervalCalendar& slot,
                    const std::vector<IntervalCalendar>& links);
 

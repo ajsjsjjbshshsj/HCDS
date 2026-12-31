@@ -5,6 +5,7 @@ import csv
 import hashlib
 from itertools import groupby
 import json
+from math import isfinite
 from pathlib import Path
 
 from step6 import ROOT, fingerprint, verify_files
@@ -21,19 +22,20 @@ FIELDS = ("positions", "memory", "unreachable", "feasible", "routes", "hops", "s
           "ties", "strict_kept", "strict_kept_hops", "window_opportunities")
 
 
-def trial_table(directory, cases, audit):
+def trial_table(directory, cases, audit, *, methods=METHODS):
     table = defaultdict(dict)
     for r in read(directory, "trials", TRIALS):
         i, m = r["case"], r["method"]
         t, p = int(r["task"]), int(r["processor"])
-        require(i in cases and m in METHODS and 0 <= p < int(cases[i]["processors"])
+        require(i in cases and m in methods and 0 <= p < int(cases[i]["processors"])
                 and 0 <= t < int(cases[i]["tasks"]), "foreign trial")
         timings = tuple(float(r[k]) for k in ("ready_s", "start_s", "eft_s"))
-        require((t, p) not in table[i, m] and 0 <= timings[0] <= timings[1] <= timings[2],
+        require((t, p) not in table[i, m] and 0 <= timings[0] <= timings[1] <= timings[2]
+                and isfinite(timings[2]),
                 f"invalid trial {i} {m} {t} {p}")
         table[i, m][t, p] = timings
     for i in cases:
-        for m in METHODS:
+        for m in methods:
             require(len(table[i, m]) == audit[i, m + ".detail.cold"]["records"], "missing trials")
     return table
 

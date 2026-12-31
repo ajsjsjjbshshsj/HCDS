@@ -94,14 +94,14 @@ def read_audit(directory, cases):
     return audit
 
 
-def read_process(directory, process, cases, audit):
+def read_process(directory, process, cases, audit, *, pairs=PAIRS, seed_base=8206100):
     # Pair numbers are shuffled separately for each input and process.
     # The endpoints identify a comparison across processes.
     clocks = list(read(directory, f"clock{process}", CLOCK))
     require(len(clocks) == 1, f"missing or duplicate clock for process {process}")
     clock = clocks[0]
     resolution = int(clock["resolution_ns"])
-    require(clock["process"] == str(process) and int(clock["seed"]) == 8206100 + process
+    require(clock["process"] == str(process) and int(clock["seed"]) == seed_base + process
             and min(resolution, int(clock["clock_num"]), int(clock["clock_den"])) > 0,
             f"invalid clock or seed for process {process}")
     data = defaultdict(dict)
@@ -110,8 +110,8 @@ def read_process(directory, process, cases, audit):
         i, a, b = r["case"], r["a"], r["b"]
         key = i, a, b
         pair, turn = int(r["pair"]), int(r["round"])
-        require(r["process"] == str(process) and i in cases and (a, b) in PAIRS and
-                1 <= pair <= len(PAIRS) and 1 <= turn <= 10 and turn not in data[key] and
+        require(r["process"] == str(process) and i in cases and (a, b) in pairs and
+                1 <= pair <= len(pairs) and 1 <= turn <= 10 and turn not in data[key] and
                 labels.setdefault((i, pair), key) == key,
                 f"invalid or duplicate timing {key} process {process} pair {pair} round {turn}")
         require(int(r["a_trials"]) == audit[i, a]["records"] and
@@ -122,7 +122,7 @@ def read_process(directory, process, cases, audit):
                 r["status"] == ("ok" if valid else "below_resolution"),
                 f"failed or invalid measurement {key}")
         data[key][turn] = (r["order"], x, y, valid)
-    require(len(data) == len(cases) * len(PAIRS), f"missing comparisons in process {process}")
+    require(len(data) == len(cases) * len(pairs), f"missing comparisons in process {process}")
     for key, sample in data.items():
         require(Counter(t[0] for t in sample.values()) == {"AB": 5, "BA": 5},
                 f"missing or unbalanced rounds in process {process} for {key}")

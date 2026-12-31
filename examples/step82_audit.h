@@ -31,6 +31,8 @@ inline const char* action_name(Screening action) {
     case Screening::LowerBound: return "lower";
     case Screening::Capacity: return "capacity";
     case Screening::SlotDeadline: return "slot";
+    case Screening::BeforeRoute: return "pre";
+    case Screening::Partial: return "stop";
     }
     throw std::runtime_error("unknown screening action");
 }

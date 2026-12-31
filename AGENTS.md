@@ -385,11 +385,11 @@ ctest --test-dir build -C Release --output-on-failure
 
 ### Step 8 投稿研究约定
 
-按[九阶段验收表](docs/project_plan.md#step-8-投稿研究计划)推进。[Step 8.1 文献对照](docs/step81/README.md)和 [Step 8.2 配对计时](docs/step82_results.md)已完成，**下一步为 Step 8.3**。保留合并版本 `f66f613` 的算法、反例、原始记录、冻结摘要、论文与答辩材料。Step 8 使用独立版本、协议和输出目录。研究目标见[可证伪假设](docs/research_problem.md#step-8-研究假设)。
+按[九阶段验收表](docs/project_plan.md#step-8-投稿研究计划)推进。[Step 8.1 文献对照](docs/step81/README.md)、[Step 8.2 配对计时](docs/step82_results.md)和 [Step 8.3 寻路与早停](docs/step83_results.md)已完成，**下一步为 Step 8.4**。保留合并版本 `f66f613` 的算法、反例、原始记录、冻结摘要、论文与答辩材料。Step 8 使用独立版本、协议和输出目录。研究目标见[可证伪假设](docs/research_problem.md#step-8-研究假设)。
 
 - **Step 8.1** 保留 28 篇核查范围和版本限制。子集过载、旧占用扣减、预测传播和期望成本均有先例。不得单凭组合或原反例声称首创。
 - **Step 8.2** 按[已验收协议](docs/step82_protocol.md)保持逐位置核验和同口径计时。原 Full 是唯一等价参照。两套构建均以 capacity 为预选强固定对照。保留 ordered、lower、slot、无缓存和同缓存 Full，轻量与明细分开，两个进程分别预热和逐例平衡 AB/BA。维护 `step82_smoke`、模式、审计、配对设计与 Python 测试。[历史归档](examples/step82/)只读，使用 `examples/verify_step82.py` 重建。新变体另建目录，不得刷新历史计时、重新按留出选强或把开发结果报成独立验证。
-- **Step 8.3** 寻路前下界、缓存和试排早停分别验收。不得跳过原实现应暴露的不可达或数值错误。按实际候选访问顺序重建当时 U，逐个复核判败、并列、获选计划、链路预约和独立重放。出现差异先查错。
+- **Step 8.3** 已完成[分项消融](docs/step83_protocol.md)。保留原 Full 和 capacity、按 L₀ 排序的 basis、pre、stop、both 和两种路由策略。未通过[可达与数值预检](docs/step83_safety.md)时直接完整试排，不能隐藏落选位置的异常。只在下界严格超过 up(U) 时提前判败，部分试排不提交、不更新 U。按实际访问顺序核验每个 U、并列、获选计划、预约和独立重放。维护 route_safety、step83_smoke、step83_modes、step83_errors、step83_audit 与 Python 回归。用 `examples/verify_step83.py` 复核[只读归档](examples/step83/)。减少寻路、增加完整试排和净耗时须分别报告，不按事后结果替换预选强对照。
 - **Step 8.4 多时间窗容量剪枝** 仅计整个可行时间范围都落入子窗的跳，扣除已提交预约。只在需求下界严格超过容量上界时剪枝，不合并重叠窗口的缺口。保留[局部过载与恰好打平](docs/algorithm_plan.md#step-84-多时间窗容量剪枝)双例、直接收紧一次的单窗对照和小图全枚举。单列新增排除、检查成本及实际耗时。 对照[完整快速检验](docs/step81/windows.md)，分开验证[多跳释放界与选窗](docs/step81/checks.md)。浮点前缀差不可靠时回原轴核验或完整试排。
 - **Step 8.5 自适应安全剪枝** [启用规则](docs/algorithm_plan.md#step-85-自适应安全剪枝)只能选择检查，不能凭评分删除候选。缺少判败证据时完整试排。禁止读留出标签、未来重放、实例名或本次计时选策略。计入特征和决策成本，验证强制全开、全关、误判与固定/自适应、单窗/多窗交叉消融。 加入[压力触发与仅预测新增判败](docs/step81/adaptive.md)对照，使用到达该级的条件分母，禁止凭密度峰值判败。
 - **Step 8.6** 独立控制规模、汇合入度、路径共享、速度和机架分布，核对至少两类公开工作流的来源与单位。**Step 8.7** 按[基础 DAG 分组冻结与验证](docs/experiment_plan.md#step-87-冻结与独立留出)。旧 1,285 个输入及手算和单测只作回归或开发，另建留出集。报告配对区间、无收益、小图减速、失败及最差例。零差异是硬要求，加速倍数是研究目标。
