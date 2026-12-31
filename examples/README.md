@@ -228,3 +228,28 @@ python -B examples/calibrate_step85.py --generate build-step85/probe-new.csv --o
 ```
 
 预期检查 6,823 个可选位置并单独导出模型头文件、分档表和压缩记录。掩码可能随机器和噪声改变，不能覆盖原归档后沿用本轮时间或声称独立验证。
+
+## Step 8.6 结构与公开工作流
+
+[结构设计](../docs/step86_inputs.md) · [公开来源和转换样例](../docs/step86_sources.md) · [计时协议](../docs/step86_protocol.md) · [结果与限制](../docs/step86_results.md) · [字段](../docs/data_schema.md#step-86-结构与公开工作流)
+
+在仓库根目录执行。只读复核不需要网络。计时走 Release，绘图另需 Matplotlib。源文件与本轮一致时使用 `--sources`。后续改动核心代码后验证历史数据可省略该选项。
+
+```sh
+python -B examples/workflows86.py
+python -B examples/verify_step86.py examples/step86/msvc --sources
+python -B examples/verify_step86.py examples/step86/gcc --sources
+python -B examples/plot_step86.py build-step86/rebuilt.png
+```
+
+应验证 4 份源记录、每构建 1,386 项逐例对比、排除 0 项。原始输入含图、拓扑和排序参数。逐位置、计时及完整输入用 gzip 归档，其余表可直接查看。
+
+```sh
+cmake -S . -B build-step86 -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build-step86 --parallel 6
+ctest --test-dir build-step86 -C Release -R step86 --output-on-failure
+python -B examples/step86.py build-step86 build-step86/repeat --match examples/step86/msvc
+python -B examples/verify_step86.py build-step86/repeat/data --sources
+```
+
+最小验证只需前三条。完整重跑要求新目录。Windows 在已初始化 MSVC 的终端中运行。两个系统分别构建，顺序计时，第二次可将 `--match` 指向首轮的 `data`。运行器先核对输入、等价性和位置记录，再独立启动两个计时进程。新目录下 `raw` 保存原始记录，`data` 保存压缩归档，`summary` 保存五张重建表。时间不应逐数相等。禁止用新测量覆盖历史表。

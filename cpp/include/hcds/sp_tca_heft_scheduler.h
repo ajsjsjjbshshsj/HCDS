@@ -12,7 +12,9 @@ enum class PruningLevel {
     // 下列各组都直接使用计算槽截止。Propagate 系列另传递上游旧日历。
     Tight, Suffix, Limited, Fast, Propagate, PropagateFast, Exhaustive, PropagateExhaustive,
     // Step 8.5：始终先做原下界，再决定是否支付单包络与子窗的检查成本。
-    Single, Multi, Pressure, Predict, Always, Never, Reverse, Random, Shadow
+    Single, Multi, Pressure, Predict, Always, Never, Reverse, Random, Shadow,
+    // Step 8.6 仅用于归因。Packed 保留多窗准备但不扫描，Relax 仅降低一级的样本门槛。
+    Packed, Relax
 };
 enum class Screening {
     Evaluated, ZeroFallback, NumericFallback, LowerBound, Capacity, SlotDeadline, BeforeRoute, Partial
