@@ -121,3 +121,19 @@
 | positions.csv.gz | 仅四个新增方法，逐例、方法、前缀、位置。visit 从 0 开始，内存拒绝与不可达无访问编号。initial_s 是 L₀，certified 为 0 时以 0 排序。checks 为空、L、LC。pre 将 lower_s 记为 L₀，其余认证位置记无排队界。eft_s 来自对照 Full。routes、hops 描述完整位置的潜在工作量。stop 的 processed_hops、partial_ready_s、partial_bound_s 记录实际中止证据。容量证据六列沿用上一步 |
 | trials.csv.gz | 九个方法各存一份实际完成的处理器试排，仅完整试排可以更新 incumbent_s。其余缓存及输出模式由 C++ 等价检查覆盖 |
 | groups.csv、work.csv | 分组的逐例中位比、分位数、顺序与进程敏感性、最差值沿用上一步。work 仅汇总 light，每例每方法每路由只计一次。primary 为 A+B，C 单列。cases.csv 可从原始计时重建，故不重复归档 |
+
+## Step 8.4 多时间窗数据
+
+参考[MSVC](../examples/step84/msvc/)和 [GCC](../examples/step84/gcc/)。[实验协议](step84_protocol.md)固定 11 种方法、两种输出与两种路由。同一对内均使用相同设置，light 为轻量，cold 为不跨候选缓存。模拟和界取秒，实测 T 取纳秒。位置为输入、任务与候选处理器三元组。
+
+| 表 | 口径 |
+|---|---|
+| run.json、clock1/2.csv、timings1/2.csv.gz、groups.csv | 同 [Step 8.2](step82_results.md#数据字典)，置乱种子为 8406101 和 8406102。每输入 80 个比较，每进程各 10 轮。额外分组 extra 沿用旧 slot 相对 lower 的增量定义，不代表多窗新增 |
+| audit.csv | 每例每方法每输出每路由。feasible = evaluated + lower + capacity + slot。numeric、zero 是 evaluated 的子集。新增六组的 capacity 包含直接紧窗及 subwindow，后者不可再相加。records 为保留明细数。searches 和 hits 分别为实际寻路与命中。trial_hops 为实际试排跳数。tasks、reservations、hops 和 makespan_s 核对提交与重放 |
+| audit.csv 中窗口工作量 | 仅新增六组采集。envelopes 是实际单包络查询数。windows 计后缀端点、限窗端点对或快速树读根批次，含歧义回退重扫。queries 是全部空闲容量上下界查询次数。ambiguous 为空闲轴或需求外界提示过载、原轴复核未证实的次数。shared 为单窗通过后子窗阶段实际访问的共享链路数，multiple 为其中截止上界有差异的链路。propagations 为查旧日历的非末跳数，delayed 为其中被推迟的跳数 |
+| work.csv | 每组、方法、路由只取 light 汇总，峰值取最大，其他计数取和。peak_bytes 为同时存活的多窗链路桶、跳数组和[扫描器工作区](step84_scan.md#复杂度与记录)的容器容量字节峰值，排除原有日历、单窗共用数组、分配器开销及程序其他内存。旧组的额外工作量字段为 0，表示未收集 |
+| positions.csv.gz、trials.csv.gz | 位置表只存新六组，试排表存全部方法。沿用 Step 8.2 的前缀、访问号、U、完整 EFT 与单窗字段。checks 为空、L 或 LC。subwindow 为子窗证据标志。members 以竖线分隔被计入的跳，单项为远端正消息编号及路径内跳号，用半角冒号连接，两者从 0 起。deadlines 按后缀服务量描述共享类型，old_upstream 只表示上游有旧记录，不保证传递后真推迟 |
+| gains.csv | 对照 A 与 B 保留的试排集合大小 kept_a、kept_b。added 为 A 保留而 B 排除，lost 反向计算，net 为两者之差，common 为共同保留。added_cases、lost_cases 为各自覆盖的输入数。相对原三级新增看 slot 对 fast，隔离多窗用 tight 对 fast |
+| witnesses.csv | 从位置表筛出 fast 与 propfast 各自相对同释放界单窗新增的全部子窗证据。kept_方法 为该位置是否经对应方法完整试排。同一位置可在两种释放界下各有一行 |
+| marginal.csv | 主组轻量下按是否至少新增一次排除分组，added 与 no_added 为事后标签。net_extra_ns 为逐例中位时间差 T(B)−T(A) 之和。仅有新增且无反向损失时除以新增位置数得到 ns_per_added，其他情况留空。计入所有输入上的检查及省下的试排，不能据此直接推算单次扫描时间 |
+| [local.csv](../examples/step84/local.csv)、[upstream.csv](../examples/step84/upstream.csv) | 前者为从头调度的过载与打平整图，字段同位置表。后者为给定局部前缀，每行一种消息次序、旧占用截止、方法、U、完整试排 EFT、传播推迟数和判败证据。均在开发主组外 |

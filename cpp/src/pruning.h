@@ -4,6 +4,7 @@
 #include "hcds/sp_tca_heft_scheduler.h"
 #include "placement_trial.h"
 #include "planning_routes.h"
+#include "window_scan.h"
 
 namespace hcds::detail {
 
@@ -24,7 +25,7 @@ struct BoundedPosition {
 // 本次调度私有。每次检查只初始化和访问本候选使用的有向链路。
 class PruningPass {
 public:
-    PruningPass(PruningLevel level, bool audit, std::size_t link_count);
+    PruningPass(PruningLevel level, bool audit, std::size_t link_count, PlanningWork* work = nullptr);
 
     std::vector<BoundedPosition> prepare(
         const Task& task, const std::vector<Input>& inputs, const ProcessorSet& ps,
@@ -36,6 +37,7 @@ public:
         PlanningRoutes& routes, const TcaHeftResult& prefix, const IntervalCalendar& slot,
         bool nearest);
 
+    std::size_t bucket_bytes() const { return storage_bytes_; }
     void record(const ScreeningRecord&);
     ScreeningRecord screen(TaskId task, const BoundedPosition&, std::optional<double> incumbent,
                    const NetworkTopology&, const IntervalCalendar& slot,
@@ -48,16 +50,24 @@ private:
     struct Window {
         double begin, end, demand;
     };
+    template<bool Direct>
     Screening check_capacity(
         const BoundedPosition&, double deadline, double rounding,
         const NetworkTopology&, const std::vector<IntervalCalendar>& links,
-        Screening cut, std::optional<CapacityProof>& proof);
+        Screening cut, ScreeningRecord& row);
+    Screening check_subwindows(double deadline, const std::vector<IntervalCalendar>& links,
+                               ScreeningRecord& row);
 
     PruningLevel level_;
     bool record_;
     std::vector<Window> windows_;
     std::vector<LinkId> touched_;
     std::vector<double> releases_;
+    PlanningWork* work_;
+    std::optional<ScanMode> scan_;
+    bool propagate_;
+    std::vector<std::vector<WindowHop>> jobs_;
+    std::size_t storage_bytes_ = 0;
 };
 
 }  // namespace hcds::detail

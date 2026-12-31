@@ -10,9 +10,26 @@
 
 namespace hcds::detail {
 
-PruningPass::PruningPass(PruningLevel level, bool audit_enabled, std::size_t link_count)
+PruningPass::PruningPass(PruningLevel level, bool audit_enabled, std::size_t link_count,
+                         PlanningWork* work)
     : level_(level), record_(audit_enabled),
-      windows_(level >= PruningLevel::Capacity ? link_count : 0) {}
+      windows_(level >= PruningLevel::Capacity ? link_count : 0), work_(work),
+      propagate_(level == PruningLevel::Propagate || level == PruningLevel::PropagateFast ||
+                 level == PruningLevel::PropagateExhaustive) {
+    switch (level) {
+    case PruningLevel::Suffix: scan_ = ScanMode::Suffix; break;
+    case PruningLevel::Limited: scan_ = ScanMode::Limited; break;
+    case PruningLevel::Fast:
+    case PruningLevel::PropagateFast: scan_ = ScanMode::Fast; break;
+    case PruningLevel::Exhaustive:
+    case PruningLevel::PropagateExhaustive: scan_ = ScanMode::Exhaustive; break;
+    default: break;
+    }
+    if (scan_) {
+        jobs_.resize(link_count);
+        storage_bytes_ = jobs_.capacity() * sizeof(std::vector<WindowHop>);
+    }
+}
 
 std::vector<BoundedPosition> PruningPass::prepare(
     const Task& task, const std::vector<Input>& inputs, const ProcessorSet& ps,
@@ -89,19 +106,39 @@ std::optional<BoundedPosition> PruningPass::prepare_one(
 
 // 假设能追平 U，每一跳的实际结束时刻不超过 U，舍入损失最多为 U 处的
 // 一个浮点间距。需求向下取界，截止时刻与可用容量向上取界。
+template<bool Direct>
 Screening PruningPass::check_capacity(
     const BoundedPosition& pos, double deadline, double rounding,
     const NetworkTopology& net, const std::vector<IntervalCalendar>& links,
-    Screening cut, std::optional<CapacityProof>& proof) {
-    for (const auto id : touched_) windows_[id] = {};
+    Screening cut, ScreeningRecord& row) {
+    for (const auto id : touched_) {
+        windows_[id] = {};
+        if constexpr (Direct) {
+            if (scan_) jobs_[id].clear();
+        }
+    }
     touched_.clear();
-    for (const auto& input : pos.inputs) {
+    for (std::size_t i = 0; i < pos.inputs.size(); ++i) {
+        const auto& input = pos.inputs[i];
         const auto& path = input.route.links;
         releases_.clear();
         double ready = input.release;
         for (auto id : path) {
             releases_.push_back(ready);
-            ready += net.get_link(id).service_time_s(input.bytes);
+            const auto service = net.get_link(id).service_time_s(input.bytes);
+            if constexpr (Direct) {
+                // 只有后继跳需要此界。只读旧日历，不能把临时预约再次扣成容量。
+                if (propagate_ && releases_.size() < path.size()) {
+                    const auto slot = links[id].find_earliest(ready, service);
+                    if (work_) {
+                        ++work_->propagations;
+                        work_->delayed += slot.first > ready;
+                    }
+                    ready = slot.second;
+                    continue;
+                }
+            }
+            ready += service;
         }
         double end = deadline;
         for (std::size_t k = path.size(); k-- > 0;) {
@@ -115,7 +152,19 @@ Screening PruningPass::check_capacity(
             w.begin = std::min(w.begin, releases_[k]);
             w.end = std::max(w.end, end);
             const double lower = std::nextafter(service - rounding, 0.0);
-            if (lower <= 0 || end < releases_[k]) return Screening::NumericFallback;
+            if (lower <= 0 || end < releases_[k] || (Direct && end == releases_[k]))
+                return Screening::NumericFallback;
+            if constexpr (Direct) {
+                if (scan_) {
+                    auto& jobs = jobs_[id];
+                    const auto old = jobs.capacity();
+                    jobs.push_back({releases_[k], end, lower, i, k});
+                    if (work_ && jobs.capacity() != old) {
+                        storage_bytes_ += (jobs.capacity() - old) * sizeof(WindowHop);
+                        work_->peak_bytes = std::max(work_->peak_bytes, storage_bytes_);
+                    }
+                }
+            }
             w.demand = std::nextafter(w.demand + lower, 0.0);
             if (w.demand == 0) return Screening::NumericFallback;
             // 本跳的最晚起点同时也是上一跳截止时刻的上界。
@@ -124,10 +173,47 @@ Screening PruningPass::check_capacity(
     }
     for (const auto id : touched_) {
         const auto& w = windows_[id];
+        if constexpr (Direct) {
+            if (work_) {
+                ++work_->envelopes;
+                ++work_->calendar_queries;
+            }
+        }
         const double available = links[id].free_time_upper(w.begin, w.end);
         if (w.demand > available) {
-            proof = CapacityProof{id, deadline, w.begin, w.end, w.demand, available};
+            row.proof = CapacityProof{id, deadline, w.begin, w.end, w.demand, available};
             return cut;
+        }
+    }
+    if constexpr (Direct) {
+        if (scan_) return check_subwindows(deadline, links, row);
+    }
+    return Screening::Evaluated;
+}
+
+Screening PruningPass::check_subwindows(double deadline, const std::vector<IntervalCalendar>& links,
+                                        ScreeningRecord& row) {
+    // 全部单窗通过后才做增量检查。一个跳的唯一紧窗就是刚检查过的包络。
+    for (const auto id : touched_) {
+        const auto& jobs = jobs_[id];
+        if (jobs.size() < 2) continue;
+        ScanWork stats;
+        const auto hit = scan_windows(jobs, links[id], *scan_, stats);
+        if (work_) {
+            ++work_->shared;
+            work_->multiple += std::any_of(jobs.begin(), jobs.end(), [&](const auto& h) {
+                return h.deadline != jobs.front().deadline;
+            });
+            work_->windows += stats.windows;
+            work_->calendar_queries += stats.queries;
+            work_->ambiguous += stats.ambiguous;
+            work_->peak_bytes = std::max(work_->peak_bytes, storage_bytes_ + stats.peak_bytes);
+        }
+        if (hit) {
+            row.proof = CapacityProof{id, deadline, hit->begin, hit->end, hit->demand, hit->available};
+            row.subwindow = true;
+            if (work_) ++work_->subwindow;
+            return Screening::Capacity;
         }
     }
     return Screening::Evaluated;
@@ -146,9 +232,16 @@ ScreeningRecord PruningPass::screen(TaskId task, const BoundedPosition& pos, std
             // 仅差一个相邻浮点数时保留原试排，不改变胜出比较键。
             row.action = Screening::NumericFallback;
         } else if (level_ >= PruningLevel::Capacity && !pos.inputs.empty()) {
-            const double loose = latest_upper(u, pos.duration);
             if (record_) row.checks = 2;
-            row.action = check_capacity(pos, loose, up(u) - u, net, links, Screening::Capacity, row.proof);
+            if (level_ >= PruningLevel::Tight) {
+                const auto tight = slot.latest_start_upper(u, pos.duration);
+                row.action = tight ? check_capacity<true>(pos, *tight, up(u) - u, net, links,
+                                                           Screening::Capacity, row)
+                                   : Screening::NumericFallback;
+                return row;
+            }
+            const double loose = latest_upper(u, pos.duration);
+            row.action = check_capacity<false>(pos, loose, up(u) - u, net, links, Screening::Capacity, row);
             if (row.action == Screening::Evaluated && level_ == PruningLevel::SlotDeadline) {
                 if (record_) row.checks = 3;
                 const auto tight = slot.latest_start_upper(u, pos.duration);
@@ -156,8 +249,8 @@ ScreeningRecord PruningPass::screen(TaskId task, const BoundedPosition& pos, std
                     row.action = Screening::NumericFallback;
                 } else if (*tight < loose) {
                     if (record_) row.checks = 4;
-                    row.action = check_capacity(pos, *tight, up(u) - u, net, links,
-                                                Screening::SlotDeadline, row.proof);
+                    row.action = check_capacity<false>(pos, *tight, up(u) - u, net, links,
+                                                       Screening::SlotDeadline, row);
                 }
             }
         }

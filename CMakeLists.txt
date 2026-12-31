@@ -82,6 +82,17 @@ add_test(NAME step82_smoke COMMAND step82_experiment "${CMAKE_CURRENT_BINARY_DIR
 set_tests_properties(step82_smoke PROPERTIES PASS_REGULAR_EXPRESSION "verified 3 inputs, 20 variants each")
 add_test(NAME step83_smoke COMMAND step82_experiment "${CMAKE_CURRENT_BINARY_DIR}/step83-smoke" smoke --step83)
 set_tests_properties(step83_smoke PROPERTIES PASS_REGULAR_EXPRESSION "verified 3 inputs, 36 variants each")
+add_test(NAME step84_smoke COMMAND step82_experiment "${CMAKE_CURRENT_BINARY_DIR}/step84-smoke" smoke --step84)
+set_tests_properties(step84_smoke PROPERTIES PASS_REGULAR_EXPRESSION "verified 3 inputs, 44 variants each")
+add_executable(hcds_step84_tests cpp/tests/test_step84.cpp)
+target_link_libraries(hcds_step84_tests PRIVATE hcds_core)
+target_include_directories(hcds_step84_tests PRIVATE examples cpp/src cpp/tests)
+add_test(NAME step84_records COMMAND ${CMAKE_COMMAND}
+    "-DPROGRAM=$<TARGET_FILE:hcds_step84_tests>"
+    "-DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/step84-records"
+    "-DGOLDEN=${CMAKE_CURRENT_SOURCE_DIR}/examples/step84"
+    "-DRECORDS=local;upstream"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/cpp/tests/check_records.cmake")
 add_test(NAME step45_records COMMAND ${CMAKE_COMMAND}
     "-DPROGRAM=$<TARGET_FILE:step45_diagnostics>"
     "-DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/step45"
@@ -106,7 +117,7 @@ foreach(suite IN ITEMS event_queue link_reservation simulation_runtime simulator
                        scheduling_cost task_rank interval_calendar heft cpop tca_heft
                        tca_differential schedule_diagnostics joint_placement sp_tca_heft step6
                        step82_modes step82_audit step82_design
-                       route_safety step83_audit step83_errors step83_modes)
+                       route_safety step83_audit step83_errors step83_modes window_scan step84_audit)
     add_executable(hcds_${suite}_tests cpp/tests/test_${suite}.cpp)
     target_link_libraries(hcds_${suite}_tests PRIVATE hcds_core)
     add_test(NAME ${suite} COMMAND hcds_${suite}_tests)
@@ -119,7 +130,7 @@ target_include_directories(hcds_step6_tests PRIVATE examples)
 foreach(suite IN ITEMS step82_modes step82_audit step82_design)
     target_include_directories(hcds_${suite}_tests PRIVATE examples cpp/tests)
 endforeach()
-foreach(suite IN ITEMS route_safety step83_audit step83_errors step83_modes)
+foreach(suite IN ITEMS route_safety step83_audit step83_errors step83_modes window_scan step84_audit)
     target_include_directories(hcds_${suite}_tests PRIVATE examples cpp/tests cpp/src)
 endforeach()
 set_tests_properties(simulator strict_fcfs PROPERTIES TIMEOUT 30)

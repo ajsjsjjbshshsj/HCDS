@@ -177,3 +177,18 @@ python -B examples/verify_step83.py examples/step83/gcc
 ```
 
 最小示例应输出 `verified 3 inputs, 36 variants each`。另见[手算四输入例](../cpp/tests/test_step83_audit.cpp)，8 跳中完成第 6 跳时得到 13 s 的完成下界，严格晚于 12 s 的已知方案。
+
+## Step 8.4 多时间窗与旧预约传播
+
+[开发集报告](../docs/step84_results.md) · [配对协议](../docs/step84_protocol.md) · [扫描证明](../docs/step84_scan.md) · [字段表](../docs/data_schema.md#step-84-多时间窗数据) · [原始证据](step84/)
+
+用同一个 Release 构建目录复现。Windows 下可在 MSVC x64 开发者终端执行。完整实验需单配置 Release，目录名不得与已有结果重复。前两条只核对小图和三例冒烟测试。完整实验按开发种子运行，不读取留出测量值。
+
+```sh
+build-step84/hcds_step84_tests build-step84/sample
+build-step84/step82_experiment build-step84/smoke smoke --step84
+python -B examples/step82.py build-step84 build-step84/new-run --step84
+python -B examples/verify_step84.py build-step84/new-run/data --sources --export build-step84/new-run/summary
+```
+
+预期第一条生成 240 行位置记录和 48 行双跳前缀对照，不含表头。第二条输出 `verified 3 inputs, 44 variants each`。第三条建立每例 80 对比较。最后一条重建全部 U、验证统计，并新建 marginal.csv 和 witnesses.csv。仅复核已有归档时用 `python -B examples/verify_step84.py examples/step84/msvc` 或 `python -B examples/verify_step84.py examples/step84/gcc`。本阶段提交上可增加 `--sources`。
