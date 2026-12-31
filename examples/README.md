@@ -253,3 +253,41 @@ python -B examples/verify_step86.py build-step86/repeat/data --sources
 ```
 
 最小验证只需前三条。完整重跑要求新目录。Windows 在已初始化 MSVC 的终端中运行。两个系统分别构建，顺序计时，第二次可将 `--match` 指向首轮的 `data`。运行器先核对输入、等价性和位置记录，再独立启动两个计时进程。新目录下 `raw` 保存原始记录，`data` 保存压缩归档，`summary` 保存五张重建表。时间不应逐数相等。禁止用新测量覆盖历史表。
+
+## Step 8.7 分组留出与区间复算
+
+[冻结协议](../docs/step87_protocol.md) · [样本来源](../docs/step87_sources.md) · [统计定义](../docs/step87_statistics.md) · [重放格式](../docs/step87_replay.md) · [结果](../docs/step87_results.md) · [字段说明](../docs/data_schema.md#step-87-分组留出数据)
+
+### 离线验证
+
+使用 Python 3.10+，验证不依赖绘图库。两套目录均保存原始计时和完整输入。默认校验归档及重建，`--sources` 额外验证当前代码与记录时的冻结摘要。若后续版本已修改核心，省略此选项或切到冻结版本，并从保存结果的工作树提供归档路径。
+
+```sh
+python -B examples/workflows87.py
+python -B examples/step87.py verify examples/step87/msvc --sources
+python -B examples/step87.py verify examples/step87/gcc --sources
+python -B examples/independent87.py examples/step87/msvc
+python -B examples/holdout_opportunities.py examples/step87/msvc
+python -B examples/holdout_opportunities.py examples/step87/gcc
+python -B examples/report_holdout.py --check
+python -B examples/plot_holdout.py build-step87/intervals.png
+```
+
+每个构建应得到 184 个配置、3,312 项逐例比较和 108 行分层比较。第二套统计程序只读输入、原始计时和待核对的统计表，检查逐例时间比、退化和主检验区间。它已在 verify 内调用，也可单独运行。绘图需 Matplotlib 与中文字体。
+
+逐例漏检使用 [opportunities.csv 的重建程序](holdout_opportunities.py)。冻结版 outcomes.csv 的 missed 列作废，原因见[归档勘误](step87/README.md)。如需从新跑的数据重建，将 data 内文件及 summary 的 CSV 复制到同一新目录，在该目录上运行 `python -B examples/holdout_opportunities.py 目录 --write`。
+
+### 构建与完整复跑
+
+```sh
+cmake -S . -B build-step87 -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build-step87 --parallel 6
+ctest --test-dir build-step87 -C Release --output-on-failure --no-tests=error
+python -B -m pytest -p no:cacheprovider -q
+build-step87/step87_experiment examples/step87/public build-step87/catalog catalog
+python -B examples/freeze87.py build-step87 build-step87/catalog
+python -B examples/step87.py run build-step87 build-step87/repeat a4a68a6cc37f84d58db0ee16edad1eeef9b2c813
+python -B examples/step87.py verify build-step87/repeat/data --sources
+```
+
+在 MSVC 开发者终端或已配置编译器的 Linux 终端执行，两个构建各用不同目录。最小 C++ 验证为 `ctest --test-dir build-step87 -R step87 -C Release --output-on-failure`，仅使用开发图。静态导出模式 catalog 不运行调度器。首次提交前已用 `freeze87.py` 的 `--freeze` 选项生成清单，后续只验证。run 需要含上述提交的 Git 历史，先检查已提交的源码锁和输入，再在新目录启动审计、两个独立计时进程和两套统计流程。保留 raw、data、summary。禁止覆盖参考目录，重跑不是新的独立抽样，耗时不应逐数相同。

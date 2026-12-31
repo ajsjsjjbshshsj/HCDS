@@ -42,12 +42,11 @@ def test_no_silent_duplicates_or_drift(before, after, message):
         step86.manifest(GRAPH + other, {"x": INFO, "y": INFO})
 
 
-def test_public_direction_is_checked(tmp_path, monkeypatch):
-    monkeypatch.setattr(step86, "PUBLIC", tmp_path)
+def test_public_direction_is_checked(tmp_path):
     (tmp_path / "index.txt").write_text("x\n", encoding="ascii")
     (tmp_path / "x.txt").write_text("2 1\n5 1\n3 1\n1 0 6\n", encoding="ascii")
     with pytest.raises(ValueError, match="public conversion"):
-        step86.manifest(GRAPH, {"x": dict(INFO, group="public_x", family="public", primary="0")})
+        step86.manifest(GRAPH, {"x": dict(INFO, group="public_x", family="public", primary="0")}, public=tmp_path)
 
 
 def test_archived_network_tamper(tmp_path):

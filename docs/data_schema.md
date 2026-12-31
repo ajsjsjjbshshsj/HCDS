@@ -163,3 +163,21 @@
 - `audit.csv` 逐配置逐方法记录可行数、实际完整试排数 evaluated、各级排除、窗口查询、路径与试排跳数、工作区峰值字节和特征、决策、检查的诊断纳秒数。`work.csv` 分组汇总并保留并列。诊断时钟不做总时间的分解。
 - `gains.csv` 中 kept_a 为左方保留位置数，added 为仅右侧排除，lost 为仅左侧排除。high 和 shared 子集以实际位置属性为准。`gates.csv` 区分阶段到达、开启、可判、命中、漏判、此前跳过，thin 含未见档 unseen。比率无分母时空白。不同分组有交叠。
 - `clock1/2.csv` 和 `timings1/2.csv.gz` 沿用 Step 8.2 的独立进程、次序、轮次、纳秒和分辨率字段。a_trials、b_trials 是输出明细数量，轻量模式均为 0。实际试排查 evaluated。`cases.csv` 和 `groups.csv` 报告配对时间比、差值、顺序和进程敏感性。n_bases 计来源组，不能等同于独立样本数。`run.json` 保存环境、构建、进程与摘要。
+
+## Step 8.7 分组留出数据
+
+[冻结版本](../examples/step87/frozen.json)按 LF 归一化保存协议、算法、校验程序、生成器及输入的 SHA-256。公开来源另以原字节检查上游 JSON，见[来源表](step87_sources.md)。[历史排除清单](../examples/step87/history.csv)包含 source、case、shape_sha256。[留出清单](../examples/step87/manifest.csv)在首次调度前固定，design.csv 保留其前 18 列的构造参数。split、shape_sha256、dag_sha256、input_sha256 依次表示分区、按编号的有向结构、带权 DAG 和全输入摘要。source 为历史批次，留出行的 group 为基础图 ID，family 为负载类别。不同网络变体共享 group。分组查[统计协议](step87_statistics.md)。
+
+[MSVC 归档](../examples/step87/msvc/)和 [GCC 归档](../examples/step87/gcc/)继承 [8.6 字段](#step-86-结构与公开工作流)。每个目录的 run.json 另记冻结提交 commit、源码锁摘要 lock、独立静态导出进程 catalog。rejected.csv 只有表头表示没有拒收。异常时原目录的 failure.txt 记录中断阶段和错误，失败的实验不能建成完整归档。
+
+| 文件 | 一行或一区块的含义 |
+|---|---|
+| dag.txt.gz、replay.txt.gz | 按 case 顺序保存完整输入和 [Full 计划与重放](step87_replay.md)，包括未选中的真实 EFT。所有方法用同一计划与重放校验，重复的相同轨迹只存一份 |
+| positions.csv.gz、audit.csv | 9 个核心方法的逐位置标记与逐例计数，沿用 8.6 的候选口径。incumbent_s 是该候选试排前的上界 |
+| positions_slot.csv.gz | 原 slot 的全部访问位置和动作，保留截止、链路、窗端点、需求下界和空闲上界。numeric、zero 回退仍计入 evaluated |
+| positions_controls.csv.gz、controls.csv | pressure、predict、shadow 到达可选检查的位置及两级开关，hit1、hit2 为冻结固定组提供的判败机会。controls 另含 slot 的计数。shadow 实际完整试排所有位置 |
+| opportunities.csv、work.csv、gains.csv、gates.csv | 逐例并列、相对 tight 的新增与丢失、相对 slot 双向差异、multi 开启与漏检，以及分组工作量、交叉判败和分级机会。未采集的诊断量留空 |
+| timings1.csv.gz、timings2.csv.gz、clock1.csv、clock2.csv | 原始纳秒计时、每轮先后次序与两个独立进程的分辨率。a_trials、b_trials 仅为明细行数 |
+| cases.csv、groups.csv | 本轮用两端各自的时间中位数计算配对比，早期阶段的逐轮比口径保留不动。区间和两种最差例见[逐例与跨例统计](step87_statistics.md#逐例与跨例统计) |
+
+**逐例漏检勘误。** 冻结程序的 outcomes.csv 中 missed 读取未赋值的 Counter 键，默认值为 0。保留该表仅用于核验冻结程序的原样输出。使用 [opportunities.csv](../examples/step87/msvc/opportunities.csv) 替代该表。一级 possible 为 tight 的可判败次数，hits 为 multi 的实际判败次数，missed = possible − hits。thin_missed 包含低支持及未见档，unseen_missed 只计未见档，relax_missed 为放宽下限后仍漏掉的一级机会。二级 before_gate 和 reached_missed 分别为到达前漏掉的机会与到达后未利用的机会。见[重算程序](../examples/holdout_opportunities.py)与[回归](../examples/test_holdout_opportunities.py)。

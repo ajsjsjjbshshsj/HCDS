@@ -153,3 +153,13 @@ foreach(suite IN ITEMS route_safety step83_audit step83_errors step83_modes wind
     target_include_directories(hcds_${suite}_tests PRIVATE examples cpp/tests cpp/src)
 endforeach()
 set_tests_properties(simulator strict_fcfs PROPERTIES TIMEOUT 30)
+
+add_executable(step87_experiment examples/step87_experiment.cpp)
+target_include_directories(step87_experiment PRIVATE cpp/tests cpp/src)
+target_link_libraries(step87_experiment PRIVATE hcds_core)
+add_test(NAME step87_smoke COMMAND step87_experiment "${STEP86_PUBLIC}" "${CMAKE_CURRENT_BINARY_DIR}/step87-smoke" smoke)
+set_tests_properties(step87_smoke PROPERTIES PASS_REGULAR_EXPRESSION "verified 3 development inputs, 13 methods")
+add_executable(hcds_step87_replay_tests cpp/tests/test_step87_replay.cpp)
+target_include_directories(hcds_step87_replay_tests PRIVATE examples)
+target_link_libraries(hcds_step87_replay_tests PRIVATE hcds_core)
+add_test(NAME step87_replay COMMAND hcds_step87_replay_tests)

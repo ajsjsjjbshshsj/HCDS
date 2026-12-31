@@ -53,3 +53,9 @@ jobs:
         run: |
           python -B examples/workflows86.py
           python -B examples/verify_step86.py examples/step86/${{ startsWith(matrix.os, 'windows') && 'msvc' || 'gcc' }}
+      - name: Reconstruct Step 8.7 grouped holdout evidence
+        run: python -B examples/step87.py verify examples/step87/${{ startsWith(matrix.os, 'windows') && 'msvc' || 'gcc' }}
+      - name: Cross-check per-case gate misses and group reports
+        run: |
+          python -B examples/holdout_opportunities.py examples/step87/${{ startsWith(matrix.os, 'windows') && 'msvc' || 'gcc' }}
+          python -B examples/report_holdout.py --check
