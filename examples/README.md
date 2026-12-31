@@ -303,3 +303,7 @@ python -B examples/paper88.py --package build-step88/review
 ```
 
 [工作稿入口](../docs/step88/README.md)说明如何重编和逐页比对，另附[数字索引](../docs/step88/claims.md)、[英文补充说明](../docs/step88/supplement.md)和[归档重测协议](../docs/step88/reproduction.md)。不要用重测结果覆盖留出观测。
+
+## Step 8.8a 多时间窗扫描和选择性准备
+
+[复现说明](extension/README.md)给出独立 CMake 构建、离线工作流校验、两套正式环境及一个同机副本的原始记录复算。[研究结果](../docs/window_results.md)说明同一判败集合下的耗时收益与单窗对照的差别。保留 Step 8.7 与 8.8 的原始证据，另行统计扩展样本。

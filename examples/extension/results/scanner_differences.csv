@@ -1,0 +1,6 @@
+case,method,msvc_windows,gcc_windows,msvc_queries,gcc_queries
+join_100_k32_s880123_p32_last_spread_mixed_blocked_d0,compact,779,759,8140,8120
+join_100_k32_s880131_p16_middle_spread_mixed_blocked_d0,compact,71,61,3091,3081
+join_100_k32_s880139_p32_last_spread_mixed_blocked_d0,compact,159,208,7056,7105
+join_100_k32_s880147_p32_middle_spread_mixed_blocked_d0,compact,101,112,7066,7077
+join_1500_k32_s880305_p8_middle_burst_mixed_blocked_d0,compact,1295,1276,14851,14832

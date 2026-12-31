@@ -181,3 +181,7 @@
 | cases.csv、groups.csv | 本轮用两端各自的时间中位数计算配对比，早期阶段的逐轮比口径保留不动。区间和两种最差例见[逐例与跨例统计](step87_statistics.md#逐例与跨例统计) |
 
 **逐例漏检勘误。** 冻结程序的 outcomes.csv 中 missed 读取未赋值的 Counter 键，默认值为 0。保留该表仅用于核验冻结程序的原样输出。使用 [opportunities.csv](../examples/step87/msvc/opportunities.csv) 替代该表。一级 possible 为 tight 的可判败次数，hits 为 multi 的实际判败次数，missed = possible − hits。thin_missed 包含低支持及未见档，unseen_missed 只计未见档，relax_missed 为放宽下限后仍漏掉的一级机会。二级 before_gate 和 reached_missed 分别为到达前漏掉的机会与到达后未利用的机会。见[重算程序](../examples/holdout_opportunities.py)与[回归](../examples/test_holdout_opportunities.py)。
+
+## Step 8.8a 跨架构补充实验
+
+[字段和复算入口](../examples/extension/README.md#记录定义)列出原始记录、逐位置标志、打包许可及互斥的机会分类。[统计协议](window_statistics.md)规定主机、配置和基础图层次，时钟为 ns。公开输入的单位、缺失值和来源处理详见[来源说明](window_sources.md)。不改写 Step 8.7 输入或输出。
