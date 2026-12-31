@@ -3,6 +3,8 @@
 #include "step83_audit.h"
 #include "step84_audit.h"
 #include "step84_design.h"
+#include "step85_design.h"
+#include "step85_audit.h"
 #include "record_csv.h"
 #include "step6_cases.h"
 #include "verify_pruning.h"
@@ -23,9 +25,10 @@ using Clock = std::chrono::steady_clock;
 using Ns = std::chrono::nanoseconds;
 static_assert(Clock::is_steady);
 
-enum class Stage { Fair, Frontier, Windows };
+enum class Stage { Fair, Frontier, Windows, Adaptive };
 
 std::size_t method_count(Stage stage) {
+    if (stage == Stage::Adaptive) return step85::names.size();
     if (stage == Stage::Windows) return step84::names.size();
     return stage == Stage::Frontier ? step83::names.size() : names.size();
 }
@@ -34,6 +37,11 @@ struct Evidence {
     Csv audit, positions, trials;
     Evidence(const std::filesystem::path& dir, Stage stage)
         : audit(dir / "audit.csv",
+                stage == Stage::Adaptive ?
+                "case,method,output,routing,feasible,evaluated,records,lower,capacity,slot,zero,numeric,"
+                "subwindow,envelopes,windows,queries,peak_bytes,ambiguous,shared,multiple,propagations,"
+                "delayed,searches,hits,trial_hops,tasks,reservations,hops,makespan_s,"
+                "feature_ns,decision_ns,pressure_ns,check_ns,status" :
                 stage == Stage::Windows ?
                 "case,method,output,routing,feasible,evaluated,records,lower,capacity,slot,zero,numeric,"
                 "subwindow,envelopes,windows,queries,peak_bytes,ambiguous,shared,multiple,propagations,"
@@ -43,7 +51,8 @@ struct Evidence {
                 "pre,stop,unsafe,memory,unreachable,queries,searches,hits,entries,cache_build_ns,"
                 "prepared_hops,trial_hops,partial_hops,tasks,reservations,hops,makespan_s,status" :
                 "case,method,output,routing,feasible,evaluated,records,lower,capacity,slot,zero,numeric,tasks,reservations,hops,makespan_s,status"),
-          positions(dir / "positions.csv", stage == Stage::Windows ? step84::position_header :
+          positions(dir / "positions.csv", stage == Stage::Adaptive ? step85::position_header :
+                    stage == Stage::Windows ? step84::position_header :
                     stage == Stage::Frontier ? step83::position_header : position_header),
           trials(dir / "trials.csv", "case,method,task,processor,ready_s,start_s,eft_s") {}
     void close() {
@@ -67,7 +76,8 @@ void same_screening(const SpTcaHeftResult& ref, const SpTcaHeftResult& other) {
           ref.audit.size() == other.audit.size(), "audit counts changed");
     auto decision = [](const ScreeningRecord& r) {
         return std::tie(r.task, r.processor, r.action, r.lower_bound_s, r.incumbent_s, r.checks,
-                        r.initial_s, r.certified, r.processed_hops, r.partial_ready_s, r.partial_bound_s, r.subwindow);
+                        r.initial_s, r.certified, r.processed_hops, r.partial_ready_s, r.partial_bound_s,
+                        r.subwindow, r.bin1, r.bin2, r.on1, r.on2);
     };
     auto proof = [](const CapacityProof& p) {
         return std::tie(p.link, p.latest_start_upper_s, p.window_start_s, p.window_end_s,
@@ -94,6 +104,7 @@ class Study {
     std::vector<SpTcaHeftResult> reference;
 
     const char* name(std::size_t m) const {
+        if (stage == Stage::Adaptive) return step85::names.at(m);
         return stage == Stage::Windows ? step84::names.at(m) : step83::names.at(m);
     }
 
@@ -119,7 +130,8 @@ class Study {
             const auto stop = Clock::now();
             return {std::move(sp), std::chrono::duration_cast<Ns>(stop - start).count()};
         }
-        const auto level = stage == Stage::Windows ? step84::levels.at(v.method) : levels.at(v.method);
+        const auto level = stage == Stage::Adaptive ? step85::levels.at(v.method) :
+                           stage == Stage::Windows ? step84::levels.at(v.method) : levels.at(v.method);
         const auto start = Clock::now();
         auto sp = SpTcaHeftScheduler{}.schedule(c.dag, c.ps, c.net, costs, level, audit, options);
         const auto stop = Clock::now();
@@ -165,12 +177,19 @@ public:
             if (m) {
                 const auto sim = replay(c, s.plan);
                 if (m == 1) test::identical(full, base, s, sim);
-                if (stage == Stage::Windows && m >= names.size()) {
-                    step84::audit_positions(out.positions.file, c, full, base, ref, sim, name(m));
+                if (stage == Stage::Adaptive && m >= 7) {
+                    step85::audit_positions(out.positions.file, c, full, base, reference, sim, m);
+                } else if ((stage == Stage::Windows || stage == Stage::Adaptive) && m >= names.size()) {
+                    // 新阶段仍独立核验 tight、fast 作为跳过检查的同前缀对照。
+                    std::ostringstream discard;
+                    std::ostream& stream = stage == Stage::Adaptive
+                        ? static_cast<std::ostream&>(discard) : out.positions.file;
+                    step84::audit_positions(stream, c, full, base, ref, sim, name(m));
                     // 两种释放界都对照逐窗枚举。允许同一位置选取不同的严格证据。
-                    if (m == 8 || m == 10) {
+                    const auto level = stage == Stage::Adaptive ? step85::levels.at(m) : step84::levels.at(m);
+                    if (level == Level::Fast || level == Level::PropagateFast) {
                         const auto oracle = SpTcaHeftScheduler{}.schedule(c.dag, c.ps, c.net, costs,
-                            m == 8 ? Level::Exhaustive : Level::PropagateExhaustive, true);
+                            level == Level::Fast ? Level::Exhaustive : Level::PropagateExhaustive, true);
                         test::verify_pruning(full, base, oracle, replay(c, oracle.schedule.plan));
                         test::identical_trials(s, oracle.schedule);
                         check(count_key(oracle.counts) == count_key(ref.counts), "enumeration mismatch");
@@ -207,13 +226,19 @@ public:
                     const auto& n = timed_mode.counts;
                     std::size_t hops = 0;
                     for (const auto& x : plan.reservations) hops += x.hops.size();
-                    if (stage == Stage::Windows) {
-                        out.audit.row(c.name, name(m), v.output(), v.routing(), n.feasible, n.evaluated,
-                                      records, n.by_lower_bound, n.by_capacity, n.by_slot, n.zero_fallback,
-                                      n.numeric_fallback, w.subwindow, w.envelopes, w.windows, w.calendar_queries,
-                                      w.peak_bytes, w.ambiguous, w.shared, w.multiple, w.propagations, w.delayed,
-                                      w.searches, w.hits, w.trial_hops, plan.scheduling_order.size(),
-                                      plan.reservations.size(), hops, base.makespan_s, "ok");
+                    if (stage == Stage::Windows || stage == Stage::Adaptive) {
+                        auto emit = [&](auto... diagnostics) {
+                            out.audit.row(c.name, name(m), v.output(), v.routing(), n.feasible, n.evaluated,
+                                          records, n.by_lower_bound, n.by_capacity, n.by_slot, n.zero_fallback,
+                                          n.numeric_fallback, w.subwindow, w.envelopes, w.windows, w.calendar_queries,
+                                          w.peak_bytes, w.ambiguous, w.shared, w.multiple, w.propagations, w.delayed,
+                                          w.searches, w.hits, w.trial_hops, plan.scheduling_order.size(),
+                                          plan.reservations.size(), hops, base.makespan_s, diagnostics..., "ok");
+                        };
+                        if (stage == Stage::Adaptive)
+                            emit(w.feature_ns, w.decision_ns, w.pressure_ns, w.check_ns);
+                        else
+                            emit();
                         continue;
                     }
                     if (stage == Stage::Frontier) {
@@ -235,7 +260,8 @@ public:
     }
 
     void time_pairs(Csv& csv, unsigned process, std::mt19937& rng, Ns::rep resolution) const {
-        auto pairs = stage == Stage::Windows ? step84::comparisons() :
+        auto pairs = stage == Stage::Adaptive ? step85::comparisons() :
+                     stage == Stage::Windows ? step84::comparisons() :
                      stage == Stage::Frontier ? step83::comparisons() : comparisons();
         permute(pairs, rng);
         std::size_t id = 0;
@@ -304,7 +330,8 @@ void execute(const std::filesystem::path& dir, const std::string& action, Stage 
         }
         if (action != "1" && action != "2") throw std::invalid_argument("invalid process");
         const unsigned process = action == "1" ? 1u : 2u;
-        const auto process_seed = (stage == Stage::Windows ? step84::seed :
+        const auto process_seed = (stage == Stage::Adaptive ? step85::seed :
+                                   stage == Stage::Windows ? step84::seed :
                                    stage == Stage::Frontier ? step83::seed : seed) + process;
         std::mt19937 rng(process_seed);
         permute(cases, rng);
@@ -329,10 +356,11 @@ void execute(const std::filesystem::path& dir, const std::string& action, Stage 
 
 int main(int argc, char** argv) try {
     auto stage = step82::Stage::Fair;
-    if (argc == 4 && std::string(argv[3]) == "--step84") stage = step82::Stage::Windows;
+    if (argc == 4 && std::string(argv[3]) == "--step85") stage = step82::Stage::Adaptive;
+    else if (argc == 4 && std::string(argv[3]) == "--step84") stage = step82::Stage::Windows;
     else if (argc == 4 && std::string(argv[3]) == "--step83") stage = step82::Stage::Frontier;
     else if (argc != 3)
-        throw std::invalid_argument("usage: step82_experiment DIR audit|1|2|smoke [--step83|--step84]");
+        throw std::invalid_argument("usage: step82_experiment DIR audit|1|2|smoke [--step83|--step84|--step85]");
     step82::execute(argv[1], argv[2], stage);
     return 0;
 } catch (const std::exception& ex) {

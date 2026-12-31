@@ -137,3 +137,18 @@
 | witnesses.csv | 从位置表筛出 fast 与 propfast 各自相对同释放界单窗新增的全部子窗证据。kept_方法 为该位置是否经对应方法完整试排。同一位置可在两种释放界下各有一行 |
 | marginal.csv | 主组轻量下按是否至少新增一次排除分组，added 与 no_added 为事后标签。net_extra_ns 为逐例中位时间差 T(B)−T(A) 之和。仅有新增且无反向损失时除以新增位置数得到 ns_per_added，其他情况留空。计入所有输入上的检查及省下的试排，不能据此直接推算单次扫描时间 |
 | [local.csv](../examples/step84/local.csv)、[upstream.csv](../examples/step84/upstream.csv) | 前者为从头调度的过载与打平整图，字段同位置表。后者为给定局部前缀，每行一种消息次序、旧占用截止、方法、U、完整试排 EFT、传播推迟数和判败证据。均在开发主组外 |
+
+## Step 8.5 自适应剪枝数据
+
+[归档](../examples/step85/)的一级为直接紧窗，二级为其后的完整子窗。投入正式测量前先用[校准](../examples/calibrate_step85.py)冻结开关。一级特征分档由 A、B 开发集的 6100 生成。6101 的标签和时间、C 探针均不用于训练。模拟时间为秒，所有带 ns 后缀的列为宿主机纳秒。
+
+| 文件 | 记录含义 |
+|---|---|
+| probes.csv.gz | 同一 Full 前缀上的任务、处理器、bin、hit1、hit2、numeric、round、batch 与六个批计时。0 为下界，1 为强制一级，2 为强制两级。c 只筛选，t 含必要试排。每值为 8 次合计纳秒。6 轮正反平衡，均不提交。分解方法见[协议](step85_protocol.md) |
+| model.csv | stage、bin 各一行。n 为强制前级后到达数，hits 为该级判败数。saved_ns 仅在判败者中平均，check_ns 为增量检查费，gain_ns 是估计净节省，observed_ns 为实际两条诊断路径时间差均值。benefit 和 predict 是两个开关位。other 前缀表示 6101，other_error_ns = 6100 估计 − 6101 观察。缺样留空 |
+| run.json、clock1/2.csv、timings1/2.csv.gz | [Step 8.2 口径](step82_results.md#数据字典)。使用进程种子 8506101、8506102。每例 26 个算法组合，交叉两种输出与两种路由。首次不完整预跑不入表 |
+| audit.csv | 沿用 Step 8.4 逐端点计数。feature_ns 为特征构造，pressure_ns 为压力曲线，decision_ns 为两级开关，check_ns 为直接紧窗及子窗检查。仅在审计端记录，含时钟扰动。未插入分项计时的历史方法不能按零成本解释。peak_bytes 仍仅是多窗工作区，不含特征标记与压力曲线 |
+| positions.csv.gz | 新增 9 个方法逐一记录原 tight 到达第一级的每个位置（case、task、processor），含前缀号 prefix、实际访问次序 visit、winner、当时 U、下界及 Full 真实 EFT。bin1、bin2 为分档编号，-1 表示未到达。on 表示启用。hit1 与 hit2 分别是独立固定检查能否排除及能否额外排除，未启用也有标签。numeric 表示启用后实际数值回退。全量低级判败和回退在 C++ 逐一复核 |
+| trials.csv.gz | 16 个方法实际保留的试排。shadow 的筛选动作与 multi 一致，强制试排包括下界在内的所有位置，实际判败数为零 |
+| groups.csv、work.csv、gains.csv | 分组配对统计、轻量输出逐方法工作量和按位置的新增/损失。primary 仅 A+B，C 另列。small 为主组任务数不超过 24。no_single、no_multi、no_adaptive 为主组中 lower 到 tight、tight 到 fast、lower 到 multi 分别无新增排除。分组可重叠。单例 cases.csv 从原始计时重建 |
+| gates.csv | 每级 arrived 到达、enabled 启用、possible 在已到达者中可判败、hits 启用且判败、cuts 实际排除。numeric 为启用后回退。false_enabled、missed 分别为启用未命中、条件漏检。all_possible、all_missed 包括因上级跳过而未到达的机会。enable_rate 分母为到达数，hit_rate、false_rate 为启用数，miss_rate 与 all_miss_rate 分母为各自的机会数。零分母留空 |

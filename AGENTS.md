@@ -385,13 +385,13 @@ ctest --test-dir build -C Release --output-on-failure
 
 ### Step 8 投稿研究约定
 
-按[九阶段验收表](docs/project_plan.md#step-8-投稿研究计划)推进。[Step 8.1 文献对照](docs/step81/README.md)、[Step 8.2 配对计时](docs/step82_results.md)、[Step 8.3 寻路与早停](docs/step83_results.md)和 [Step 8.4 多窗验证](docs/step84_results.md)已完成，**下一步为 Step 8.5**。保留合并版本 `f66f613` 的算法、反例、原始记录、冻结摘要、论文与答辩材料。Step 8 使用独立版本、协议和输出目录。研究目标见[可证伪假设](docs/research_problem.md#step-8-研究假设)。
+按[九阶段验收表](docs/project_plan.md#step-8-投稿研究计划)推进。[Step 8.1 文献对照](docs/step81/README.md)、[Step 8.2 配对计时](docs/step82_results.md)、[Step 8.3 寻路与早停](docs/step83_results.md)、[Step 8.4 多窗验证](docs/step84_results.md)和 [Step 8.5 自适应开发验证](docs/step85_results.md)已完成，**下一步为 Step 8.6**。保留合并版本 `f66f613` 的算法、反例、原始记录、冻结摘要、论文与答辩材料。Step 8 使用独立版本、协议和输出目录。研究目标见[可证伪假设](docs/research_problem.md#step-8-研究假设)。
 
 - **Step 8.1** 保留 28 篇核查范围和版本限制。子集过载、旧占用扣减、预测传播和期望成本均有先例。不得单凭组合或原反例声称首创。
 - **Step 8.2** 按[已验收协议](docs/step82_protocol.md)保持逐位置核验和同口径计时。原 Full 是唯一等价参照。两套构建均以 capacity 为预选强固定对照。保留 ordered、lower、slot、无缓存和同缓存 Full，轻量与明细分开，两个进程分别预热和逐例平衡 AB/BA。维护 `step82_smoke`、模式、审计、配对设计与 Python 测试。[历史归档](examples/step82/)只读，使用 `examples/verify_step82.py` 重建。新变体另建目录，不得刷新历史计时、重新按留出选强或把开发结果报成独立验证。
 - **Step 8.3** 已完成[分项消融](docs/step83_protocol.md)。保留原 Full 和 capacity、按 L₀ 排序的 basis、pre、stop、both 和两种路由策略。未通过[可达与数值预检](docs/step83_safety.md)时直接完整试排，不能隐藏落选位置的异常。只在下界严格超过 up(U) 时提前判败，部分试排不提交、不更新 U。按实际访问顺序核验每个 U、并列、获选计划、预约和独立重放。维护 route_safety、step83_smoke、step83_modes、step83_errors、step83_audit 与 Python 回归。用 `examples/verify_step83.py` 复核[只读归档](examples/step83/)。减少寻路、增加完整试排和净耗时须分别报告，不按事后结果替换预选强对照。
 - **Step 8.4 多时间窗容量剪枝** 已完成[固定顺序配对与分项消融](docs/step84_protocol.md)。保留原 Full、capacity、slot、直接紧窗、共同后缀、四窗限额、[完整快速扫描与全枚举](docs/step84_scan.md)及两种传播对照。只计完整落窗跳，扣除旧预约，原轴严格判败，不累计跨窗缺口。保持相同 L 顺序、U、缓存及输出设置。保留[过载、打平与双跳例](examples/step84/)、window_scan、step84_smoke、step84_records、step84_audit 和 Python 回归。用 `examples/verify_step84.py` 复核两套只读归档。区分新增排除、预算漏检、传播回退与净时间。禁止用开发输入事后标签决定是否查窗。
-- **Step 8.5 自适应安全剪枝** [启用规则](docs/algorithm_plan.md#step-85-自适应安全剪枝)只能选择检查，不能凭评分删除候选。缺少判败证据时完整试排。禁止读留出标签、未来重放、实例名或本次计时选策略。计入特征和决策成本，验证强制全开、全关、误判与固定/自适应、单窗/多窗交叉消融。 加入[压力触发与仅预测新增判败](docs/step81/adaptive.md)对照，使用到达该级的条件分母，禁止凭密度峰值判败。
+- **Step 8.5 自适应安全剪枝** 保留[开发协议](docs/step85_protocol.md)、[冻结校准与两套归档](examples/step85/)及原 Full 与 capacity。用 `examples/calibrate_step85.py` 重建启用表，`examples/verify_step85.py` 核对逐前缀机会和统计。维护 step85_gate、step85_audit、step85_smoke 和 Python 回归。6100、6101 都属于开发输入，禁止在重建时重选参数，或把相同启用表的时间差解释成新的决策优势。[启用规则](docs/algorithm_plan.md#step-85-自适应安全剪枝)只能选择检查，不能凭评分删除候选。缺少判败证据时完整试排。禁止读留出标签、未来重放、实例名或本次计时选策略。计入特征和决策成本，验证强制全开、全关、误判与固定/自适应、单窗/多窗交叉消融。加入[压力触发与仅预测新增判败](docs/step81/adaptive.md)对照，使用到达该级的条件分母，禁止凭密度峰值判败。
 - **Step 8.6** 独立控制规模、汇合入度、路径共享、速度和机架分布，核对至少两类公开工作流的来源与单位。**Step 8.7** 按[基础 DAG 分组冻结与验证](docs/experiment_plan.md#step-87-冻结与独立留出)。旧 1,285 个输入及手算和单测只作回归或开发，另建留出集。报告配对区间、无收益、小图减速、失败及最差例。零差异是硬要求，加速倍数是研究目标。
 - **Step 8.8** 根据证据撰写独立投稿稿件，逐项核对引用、可复现性、公开版本和署名披露要求，未经用户明确要求不向期刊或会议投稿。**Step 8.9** 单列未排任务的计算槽风险，分开检验触发覆盖和评分改进，按完整重放工期评价。不得将 EFT 剪枝用于未经证明的联合目标。
 

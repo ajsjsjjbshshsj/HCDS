@@ -26,6 +26,8 @@ Step 6 已完成[正式配对与独立留出验证](docs/step6_results.md)。800
 
 **[Step 8.4 · 多时间窗容量剪枝](docs/step84_results.md)**　176 例开发输入在两套构建上与 Full 逐步等价。160 例主组中，完整多窗比 capacity 多排除 45 个候选，其中 20 个可由直接收紧计算槽截止解释。其余 25 个仅占直接紧窗放行位置的 0.233%。轻量无缓存的 T(tight)/T(fast) 中位数为 MSVC 0.992、GCC 0.991，未观察到净加速。见[消融图](docs/step84_effects.png)、[快速检验](docs/step84_scan.md)和[复现实验协议](docs/step84_protocol.md)。
 
+**[Step 8.5 · 自适应安全剪枝](docs/step85_results.md)**　原 Full 逐步等价，176 例开发输入两套构建通过。固定单窗与多窗各有自适应对照。160 例主组轻量无缓存下，T(fast)/T(multi) 为 MSVC 1.002、GCC 1.004，T(capacity)/T(multi) 为 0.993、0.995。一级漏检来自缺样，子窗未开启。未达到取代 capacity 的条件。见[启用与计时图](docs/step85_effects.png)、[实验协议](docs/step85_protocol.md)和[复核命令](examples/README.md#step-85-自适应安全剪枝)。
+
 **如何读结果**　HEFT 和 CPOP 用调用方提供的[有向带宽矩阵和发送端启动时间](docs/system_model.md#规划阶段的平均通信成本)做预测。评价以模拟器重放的 makespan 为准，宿主机调度耗时另计。[已有小图](docs/experiment_plan.md#预研与正式实验的边界)只用于验证思路。[冻结版本和输入](docs/step6_protocol.md)与[复现命令](examples/README.md#step-6-留出实验)可独立核查。模拟时间不代表真实集群实测。
 
 ## 先跑一次

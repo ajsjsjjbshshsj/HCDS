@@ -192,3 +192,39 @@ python -B examples/verify_step84.py build-step84/new-run/data --sources --export
 ```
 
 预期第一条生成 240 行位置记录和 48 行双跳前缀对照，不含表头。第二条输出 `verified 3 inputs, 44 variants each`。第三条建立每例 80 对比较。最后一条重建全部 U、验证统计，并新建 marginal.csv 和 witnesses.csv。仅复核已有归档时用 `python -B examples/verify_step84.py examples/step84/msvc` 或 `python -B examples/verify_step84.py examples/step84/gcc`。本阶段提交上可增加 `--sources`。
+
+## Step 8.5 自适应安全剪枝
+
+[结果与解释](../docs/step85_results.md) · [配对协议](../docs/step85_protocol.md) · [数据口径](../docs/data_schema.md#step-85-自适应剪枝数据) · [冻结参数](../cpp/src/adaptive_model.h) · [开发归档](step85/)
+
+已有归档的复核只需要 Python 3.10+ 标准库。先由原始同前缀诊断重建 128 行分档表，再分别核对两套计时、逐位置机会和分组统计。本阶段对应提交可以加 `--sources`，后续版本复核历史归档时去掉该选项。最后一条绘图需要 Matplotlib 及中文字体，可用 `--font` 指定本机字体。
+
+```sh
+python -B examples/calibrate_step85.py
+python -B examples/verify_step85.py examples/step85/msvc --sources
+python -B examples/verify_step85.py examples/step85/gcc --sources
+python -B examples/plot_step85.py build-step85/effects.png
+```
+
+在新的单配置 Release 构建上进行独立测量。使用原冻结表，不按本机时间重选开关。Windows 在已配置的 MSVC x64 开发者终端执行，其他环境使用独立构建目录。两套正式测量依次运行，不并行。下列最小示例中的 smoke 只跑三个图，不产生正式计时。
+
+```sh
+cmake -S . -B build-step85 -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TRY_COMPILE_CONFIGURATION=Release
+cmake --build build-step85 --parallel 6
+ctest --test-dir build-step85 -C Release --output-on-failure --no-tests=error
+python -B -m pytest -p no:cacheprovider -q
+build-step85/step82_experiment build-step85/smoke smoke --step85
+python -B examples/step82.py build-step85 build-step85/new-run --step85
+python -B examples/verify_step85.py build-step85/new-run/data --sources
+```
+
+例中 smoke 预期输出 `verified 3 inputs, 64 variants each`。正式运行预期每构建 176 × 104 = 18,304 个逐例比较，其中每对正式计时 20 轮。缺失、分歧和不平衡会报错。低于分辨率的比较按协议单列。每个新目录包含 raw、data、summary。可通过 `python -B examples/summarize_step85.py examples/step85/msvc build-step85/rebuilt` 从归档重建含 cases.csv 的全部表。
+
+如需观察校准随宿主机变化的敏感性，另建目录做同前缀微计时。生成程序拒绝覆盖已有路径。此步骤不会修改调度器或自动启用新参数。
+
+```sh
+build-step85/step85_calibration build-step85/probe-new.csv
+python -B examples/calibrate_step85.py --generate build-step85/probe-new.csv --output build-step85/refit
+```
+
+预期检查 6,823 个可选位置并单独导出模型头文件、分档表和压缩记录。掩码可能随机器和噪声改变，不能覆盖原归档后沿用本轮时间或声称独立验证。

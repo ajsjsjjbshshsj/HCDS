@@ -1,4 +1,4 @@
-#include "pruning.h"
+#include "adaptive_gate.h"
 #include "pruning_time.h"
 
 #include <algorithm>
@@ -24,6 +24,10 @@ PruningPass::PruningPass(PruningLevel level, bool audit_enabled, std::size_t lin
     case PruningLevel::Exhaustive:
     case PruningLevel::PropagateExhaustive: scan_ = ScanMode::Exhaustive; break;
     default: break;
+    }
+    if (level >= PruningLevel::Single) {
+        marks_.resize(link_count);
+        if (level != PruningLevel::Single) scan_ = ScanMode::Fast;
     }
     if (scan_) {
         jobs_.resize(link_count);
@@ -185,9 +189,6 @@ Screening PruningPass::check_capacity(
             return cut;
         }
     }
-    if constexpr (Direct) {
-        if (scan_) return check_subwindows(deadline, links, row);
-    }
     return Screening::Evaluated;
 }
 
@@ -212,11 +213,39 @@ Screening PruningPass::check_subwindows(double deadline, const std::vector<Inter
         if (hit) {
             row.proof = CapacityProof{id, deadline, hit->begin, hit->end, hit->demand, hit->available};
             row.subwindow = true;
-            if (work_) ++work_->subwindow;
+            if (work_ && !shadow()) ++work_->subwindow;
             return Screening::Capacity;
         }
     }
     return Screening::Evaluated;
+}
+
+bool PruningPass::gate(int stage, int bin, bool pressure) {
+    switch (level_) {
+    case PruningLevel::Pressure: return pressure;
+    case PruningLevel::Predict: return predicts(stage, bin);
+    case PruningLevel::Always: return true;
+    case PruningLevel::Never: return false;
+    case PruningLevel::Reverse: return !net_gain(stage, bin);
+    case PruningLevel::Random:
+        // 固定种子，每次调度重新开始。只在真正到达该级时推进。
+        random_state_ ^= random_state_ << 13;
+        random_state_ ^= random_state_ >> 17;
+        random_state_ ^= random_state_ << 5;
+        return (random_state_ & 1u) != 0;
+    default: return net_gain(stage, bin);
+    }
+}
+
+// 分项检查只在审计进程插入时钟，配对计时包含真实工作但不读取内层时钟。
+template<class F>
+static auto observe(PlanningWork* work, std::uint64_t PlanningWork::*field, F operation) {
+    if (!work) return operation();
+    using namespace std::chrono;
+    const auto start = steady_clock::now();
+    auto value = operation();
+    work->*field += duration_cast<nanoseconds>(steady_clock::now() - start).count();
+    return value;
 }
 
 ScreeningRecord PruningPass::screen(TaskId task, const BoundedPosition& pos, std::optional<double> upper,
@@ -234,10 +263,40 @@ ScreeningRecord PruningPass::screen(TaskId task, const BoundedPosition& pos, std
         } else if (level_ >= PruningLevel::Capacity && !pos.inputs.empty()) {
             if (record_) row.checks = 2;
             if (level_ >= PruningLevel::Tight) {
-                const auto tight = slot.latest_start_upper(u, pos.duration);
-                row.action = tight ? check_capacity<true>(pos, *tight, up(u) - u, net, links,
-                                                           Screening::Capacity, row)
-                                   : Screening::NumericFallback;
+                const bool adaptive = level_ >= PruningLevel::Single;
+                Pressure pressure;
+                if (adaptive) {
+                    row.bin1 = observe(work_, &PlanningWork::feature_ns, [&] {
+                        return feature_bin(pos, u, links, marks_);
+                    });
+                    if (level_ == PruningLevel::Pressure)
+                        pressure = observe(work_, &PlanningWork::pressure_ns, [&] {
+                            return pressure_curve(pos, u, net, slot, links);
+                        });
+                    row.on1 = observe(work_, &PlanningWork::decision_ns, [&] {
+                        return gate(1, row.bin1, pressure.envelope);
+                    });
+                    if (!row.on1) return row;
+                }
+                // 仅允许跳过检查。包络未启用或数值不可用时不进入子窗。
+                std::optional<double> tight;
+                row.action = observe(work_, &PlanningWork::check_ns, [&] {
+                    tight = slot.latest_start_upper(u, pos.duration);
+                    return tight ? check_capacity<true>(pos, *tight, up(u) - u, net, links,
+                                                         Screening::Capacity, row)
+                                 : Screening::NumericFallback;
+                });
+                if (!scan_ || row.action != Screening::Evaluated) return row;
+                if (adaptive) {
+                    row.bin2 = row.bin1;
+                    row.on2 = observe(work_, &PlanningWork::decision_ns, [&] {
+                        return gate(2, row.bin2, pressure.shared);
+                    });
+                    if (!row.on2) return row;
+                }
+                row.action = observe(work_, &PlanningWork::check_ns, [&] {
+                    return check_subwindows(*tight, links, row);
+                });
                 return row;
             }
             const double loose = latest_upper(u, pos.duration);
@@ -261,6 +320,10 @@ ScreeningRecord PruningPass::screen(TaskId task, const BoundedPosition& pos, std
 void PruningPass::record(const ScreeningRecord& row) {
     ++counts.feasible;
     if (record_) audit.push_back(row);
+    if (shadow() && (row.action == Screening::LowerBound || row.action == Screening::Capacity)) {
+        ++counts.evaluated;
+        return;
+    }
     switch (row.action) {
     case Screening::BeforeRoute: ++counts.by_pre; return;
     case Screening::Partial: ++counts.by_stop; return;
