@@ -18,7 +18,7 @@ from verify_step86 import check_matrix
 PUBLIC = ROOT / "examples/step86/public"
 
 
-def manifest(data, inputs):
+def manifest(data, inputs, *, public=PUBLIC, split="development"):
     records = data.decode("ascii").splitlines()
     chunks = {}
     for line in records:
@@ -49,8 +49,8 @@ def manifest(data, inputs):
                     "different total work or traffic in matched primary cases")
         if info["family"] == "public":
             name = info["group"].removeprefix("public_")
-            require(name in (PUBLIC / "index.txt").read_text(encoding="ascii").splitlines(), "foreign source")
-            rows = (PUBLIC / f"{name}.txt").read_text(encoding="ascii").splitlines()
+            require(name in (public / "index.txt").read_text(encoding="ascii").splitlines(), "foreign source")
+            rows = (public / f"{name}.txt").read_text(encoding="ascii").splitlines()
             n, m = map(int, rows[0].split())
             require(n == len(job_data) and m == len(arc_data) and len(rows) == 1+n+m and
                     job_data == [tuple(map(float,r.split())) for r in rows[1:n+1]] and
@@ -75,7 +75,7 @@ def manifest(data, inputs):
         require(source.setdefault((info["group"], info["arrival"]), dag) == dag,
                 "changed DAG in a network or scale comparison")
         require(shapes.setdefault(info["group"], shape) == shape, "changed structure within group")
-        result.append(dict(case=key, group=info["group"], split="development",
+        result.append(dict(case=key, group=info["group"], split=split,
                            shape_sha256=shape, dag_sha256=dag, input_sha256=instance))
     return result
 
