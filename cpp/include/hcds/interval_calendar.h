@@ -19,6 +19,8 @@ public:
     // 两项查询只给出乐观上界，不返回可直接提交的区间。最晚起点仅适用正时长。
     std::optional<double> latest_start_upper(double deadline, double duration) const;
     double free_time_upper(double start, double end) const;
+    // 仅用于排除不可能过载的窗。严格判败仍须使用可用容量上界。
+    double free_time_lower(double start, double end) const;
 
 private:
     std::map<double, double> intervals_;

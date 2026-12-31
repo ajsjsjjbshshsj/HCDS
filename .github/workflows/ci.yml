@@ -43,3 +43,5 @@ jobs:
         run: python -B examples/verify_step82.py examples/step82/${{ startsWith(matrix.os, 'windows') && 'msvc' || 'gcc' }}
       - name: Reconstruct Step 8.3 route and stop ablations
         run: python -B examples/verify_step83.py examples/step83/${{ startsWith(matrix.os, 'windows') && 'msvc' || 'gcc' }}
+      - name: Reconstruct Step 8.4 window witnesses and paired results
+        run: python -B examples/verify_step84.py examples/step84/${{ startsWith(matrix.os, 'windows') && 'msvc' || 'gcc' }}

@@ -365,8 +365,12 @@ SpTcaHeftResult SpTcaHeftScheduler::schedule(
         counts.feasible = counts.evaluated = full.completed_trials;
         return {std::move(full), counts, {}};
     }
-    detail::PruningPass pass(level, record_audit, net.link_count());
+    detail::PruningPass pass(level, record_audit, net.link_count(), options.work);
     auto plan = plan_tasks(dag, ps, net, costs, Queueing::Reserve, nullptr, &pass, false, options);
+    if (options.work) {
+        // 即使没有候选进入窗口检查，链路桶本身也占用空间。
+        options.work->peak_bytes = std::max(options.work->peak_bytes, pass.bucket_bytes());
+    }
     return {std::move(plan), pass.counts, std::move(pass.audit)};
 }
 

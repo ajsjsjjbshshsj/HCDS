@@ -23,6 +23,10 @@ struct PlanningWork {
     std::size_t queries = 0, searches = 0, hits = 0, entries = 0;
     std::size_t prepared_hops = 0, trial_hops = 0, partial_hops = 0;
     std::uint64_t cache_build_ns = 0;
+    // Step 8.4 单列窗口工作量。queries 仍表示路径查询。
+    std::size_t subwindow = 0, envelopes = 0, windows = 0, calendar_queries = 0;
+    std::size_t peak_bytes = 0, ambiguous = 0, shared = 0, multiple = 0;
+    std::size_t propagations = 0, delayed = 0;
 };
 
 struct PlanningOptions {

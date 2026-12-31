@@ -1,4 +1,4 @@
-"""Run the Step 8.2 / 8.3 release benchmark on the two development seeds only."""
+"""Run the Step 8.2 / 8.3 / 8.4 release benchmark on the two development seeds only."""
 import argparse
 import csv
 import gzip
@@ -30,7 +30,7 @@ def cpu_model():
     return platform.processor()
 
 
-def environment(build, exe, step83=False):
+def environment(build, exe, step83=False, step84=False):
     cache = (build / "CMakeCache.txt").read_text(encoding="utf-8")
     flags = dict(re.findall(r"^(CMAKE_\w+):\w+=(.*)$", cache, flags=re.M))
     require(flags["CMAKE_BUILD_TYPE"] == "Release", "use a single-config Release build")
@@ -41,6 +41,11 @@ def environment(build, exe, step83=False):
     paths += [*ROOT.glob("examples/*.h"), ROOT / "examples/step82_experiment.cpp",
               ROOT / "examples/step6_inputs.cpp", ROOT / "examples/step6/manifest.csv",
               ROOT / "docs/step82_protocol.md", Path(__file__).resolve()]
+    if step84:
+        paths += [ROOT / "docs/step84_protocol.md", ROOT / "docs/step84_scan.md",
+                  ROOT / "cpp/tests/test_step84.cpp", ROOT / "cpp/tests/test_window_scan.cpp",
+                  ROOT / "cpp/tests/test_step84_audit.cpp", ROOT / "examples/summarize_step84.py",
+                  ROOT / "examples/summarize_step82.py", ROOT / "examples/verify_step82.py"]
     if step83:
         paths += [ROOT / "docs/step83_protocol.md", ROOT / "docs/step83_safety.md"]
     return {
@@ -99,10 +104,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("build", type=Path)
     parser.add_argument("output", type=Path, help="new directory for a single build")
-    parser.add_argument("--step83", action="store_true", help="run the pre-route and stop experiment")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--step84", action="store_true", help="run the capacity window experiment")
+    group.add_argument("--step83", action="store_true", help="run the pre-route and stop experiment")
     args = parser.parse_args()
-    extra = ["--step83"] if args.step83 else []
-    if args.step83:
+    stage = "step84" if args.step84 else "step83" if args.step83 else "step82"
+    extra = [] if stage == "step82" else ["--" + stage]
+    if args.step84:
+        from summarize_step84 import read_audit as audit_reader
+    elif args.step83:
         from summarize_step83 import read_audit as audit_reader
     else:
         audit_reader = read_audit
@@ -112,7 +122,7 @@ def main():
     cases = development()
     inputs = catalog(build / ("step6_inputs" + extension))
     require([r for r in inputs if r["split"] == "dev"] == list(cases.values()), "dev manifest mismatch")
-    meta = environment(build, exe, args.step83)
+    meta = environment(build, exe, args.step83, args.step84)
     args.output.mkdir(parents=True, exist_ok=False)
     raw = args.output / "raw"
     raw.mkdir()
@@ -127,13 +137,12 @@ def main():
                 (raw / "failure.txt").write_text(error, encoding="utf-8")
                 raise RuntimeError(f"{action} failed, timings rejected: {error}")
         if action == "audit":
-            check_historical(audit_reader(raw, cases), step83=args.step83)
+            check_historical(audit_reader(raw, cases), step83=args.step83 or args.step84)
             print("matched 176 Step 6 development references, beginning paired timing", flush=True)
-    require(environment(build, exe, args.step83)["sources"] == meta["sources"], "source changed during timing")
+    require(environment(build, exe, args.step83, args.step84)["sources"] == meta["sources"], "source changed during timing")
     archive(raw, args.output / "data", meta)
-    subprocess.run([sys.executable, "-B", Path(__file__).with_name(
-        "summarize_step83.py" if args.step83 else "summarize_step82.py"),
-                    args.output / "data", args.output / "summary"], check=True)
+    summary = Path(__file__).with_name(f"summarize_{stage}.py")
+    subprocess.run([sys.executable, "-B", summary, args.output / "data", args.output / "summary"], check=True)
 
 
 if __name__ == "__main__":

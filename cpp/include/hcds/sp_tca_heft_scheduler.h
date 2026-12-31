@@ -7,7 +7,11 @@
 namespace hcds {
 
 // 依次累加。Ordered 仅预计算路径和下界、调整枚举次序，全部完整试排。
-enum class PruningLevel { Disabled, Ordered, NoQueue, Capacity, SlotDeadline };
+enum class PruningLevel {
+    Disabled, Ordered, NoQueue, Capacity, SlotDeadline,
+    // 下列各组都直接使用计算槽截止。Propagate 系列另传递上游旧日历。
+    Tight, Suffix, Limited, Fast, Propagate, PropagateFast, Exhaustive, PropagateExhaustive
+};
 enum class Screening {
     Evaluated, ZeroFallback, NumericFallback, LowerBound, Capacity, SlotDeadline, BeforeRoute, Partial
 };
@@ -39,12 +43,13 @@ struct ScreeningRecord {
     std::optional<double> incumbent_s;
     std::optional<CapacityProof> proof{};
     // 记录实际到达的最后一级，便于区分通过、判败和中途数值回退。
-    // 0 未进入，1 下界，2 松窗，3 检查槽截止，4 紧窗。
+    // 0 未进入，1 下界，2 容量（新组直接紧窗），3 原版检查槽截止，4 原版紧窗。
     unsigned checks = 0;
     double initial_s = 0;
     bool certified = false;
     std::size_t processed_hops = 0;
     double partial_ready_s = 0, partial_bound_s = 0;
+    bool subwindow = false;  // Capacity 的子集，只在包络通过、子窗严格过载时为真
 };
 
 struct SpTcaHeftResult {

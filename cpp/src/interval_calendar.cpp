@@ -80,22 +80,35 @@ std::optional<double> IntervalCalendar::latest_start_upper(double deadline, doub
     return detail::latest_upper(right, duration);
 }
 
-double IntervalCalendar::free_time_upper(double start, double end) const {
+namespace {
+
+template<class Round>
+double free_time(const std::map<double, double>& intervals, double start, double end, Round round) {
     detail::validate_time(start);
     detail::validate_time(end);
     if (start > end) throw std::invalid_argument("reversed capacity window");
-    auto next = intervals_.upper_bound(start);
-    if (next != intervals_.begin()) start = std::max(start, std::prev(next)->second);
+    auto next = intervals.upper_bound(start);
+    if (next != intervals.begin()) start = std::max(start, std::prev(next)->second);
     // 仅累加窗口内的空隙，避免从总长度中减去许多近似占用量。
     double free = 0;
     while (start < end) {
-        const double right = next == intervals_.end() ? end : std::min(end, next->first);
-        if (right > start) free = detail::up(free + detail::up(right - start));
+        const double right = next == intervals.end() ? end : std::min(end, next->first);
+        if (right > start) free = round(free + round(right - start));
         if (right == end) break;
         start = next->second;
         ++next;
     }
     return free;
+}
+
+}  // namespace
+
+double IntervalCalendar::free_time_upper(double start, double end) const {
+    return free_time(intervals_, start, end, detail::up);
+}
+
+double IntervalCalendar::free_time_lower(double start, double end) const {
+    return free_time(intervals_, start, end, [](double x) { return std::nextafter(x, 0.0); });
 }
 
 }  // namespace hcds
