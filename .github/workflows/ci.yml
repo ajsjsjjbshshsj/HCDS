@@ -64,3 +64,16 @@ jobs:
       - name: Verify paper data across both archived builds
         if: runner.os == 'Linux'
         run: python -B examples/paper88_data.py --check
+      - name: Build the isolated window extension
+        run: |
+          cmake -S examples/extension -B build-window ${{ matrix.options }}
+          cmake --build build-window --config Release --parallel
+          ctest --test-dir build-window -C Release --output-on-failure --no-tests=error
+      - name: Recompute Step 8.8a paired evidence from archived runs
+        run: python -B examples/extension/bench.py verify examples/extension/results/${{ startsWith(matrix.os, 'windows') && 'msvc' || 'arm' }}
+      - name: Check local GCC control and cross-architecture reports
+        if: runner.os == 'Linux'
+        run: |
+          python -B examples/extension/bench.py verify examples/extension/results/gcc
+          python -B examples/extension/compare_ext.py --check
+          python -B examples/extension/report_ext.py --check

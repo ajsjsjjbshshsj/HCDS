@@ -1,0 +1,30 @@
+{
+  "architecture": "aarch64",
+  "binary": "2707e84b99d09769b76760818643e1a6529b73d83d6f1fc1cbb0990fab43acbb",
+  "commit": "c6a906e7096c5f10b29b2f916fae3f6fb0c52319",
+  "compiler": {
+    "CMAKE_CXX_COMPILER_ID": "GNU",
+    "CMAKE_CXX_COMPILER_VERSION": "13.3.0"
+  },
+  "cpu": "Neoverse-N2",
+  "files": {
+    "cases.csv": "3e0a3697b64c6d1bed170f63710ebb2dd910c0907cd8a8ad0918c9c20db7b450",
+    "clock1.csv": "047040b4c6fb2fb81f27f7a143c99a4ae8d4e44d45d1be73650ec8dffb3f2d11",
+    "clock2.csv": "8e4cbd442ce9cc75411b10d5545daaf985cf335f63fcdf095195fa04a7d7ca09",
+    "dag.txt.gz": "5a197bfff0955f947465f029d3a3068ca4952648edb32527309e8e522a54abf9",
+    "design.csv": "cbba073b9ae39201b17a861a087e3e14a0703fe0b6715eedcdc58543dea7c691",
+    "positions.csv.gz": "b8c47d33a0b5e1a3bf7511c22bdb32cf6551e8fe21520de7c7d18f7c095e0a01",
+    "replay.txt.gz": "92b2928b75ffaf71b7ed1e6c1b7440a89638314b459a4cd4fb1ae672f61af1b1",
+    "summary.csv": "55382da21c4ffcb3bf0e64330b342ef1f7042fbc895cd038ef9bd09c4ec82d64",
+    "time1.csv.gz": "4637d896cd4c6d7d22aee8cb59690ddc7d7d7b5bf0b58e717d4334da30e07dce",
+    "time2.csv.gz": "8a3b4c6fbb60d7645f85bf7a5f7aaeccfd57c9ad61ce22b90442744279185b95",
+    "totals.csv": "c74846e792264a084d9c4e966fbb6ef4e7c99ea3a943e990ce8ed1974c408c41",
+    "work.csv": "ca3975682f553e8ceddb4ca5e7328a69d445f66ecb44859eeecfa658a63404ac"
+  },
+  "host": "arm",
+  "lock": "ce5b9095da9cd4a3797712ac64867ab1d661821a88c6fc92571eb2459a3ce339",
+  "python": "3.12.3",
+  "release": "7.0.0-1020-azure",
+  "run_id": "52938244130",
+  "system": "Linux"
+}

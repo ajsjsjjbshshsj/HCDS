@@ -1,0 +1,58 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=23mm,headheight=14pt]{geometry}
+\usepackage{amsmath,booktabs,graphicx,xcolor,fancyhdr}
+\definecolor{ink}{HTML}{163D53}
+\definecolor{lake}{HTML}{0B6171}
+\usepackage[colorlinks=true,urlcolor=lake,linkcolor=lake]{hyperref}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{ink}HCDS \quad Research supplement}
+\fancyhead[R]{\small\color{ink}Window cost study \quad 8.8a}
+\fancyfoot[L]{\small Internal review copy \quad $\cdot$ \quad Not submitted}
+\fancyfoot[R]{\thepage\ / 2}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\newcommand{\block}[1]{\par\vspace{4pt}{\large\bfseries\color{lake}#1}\par}
+\newcommand{\code}[1]{\texttt{#1}}
+\begin{document}
+{\color{ink}\LARGE\bfseries When can a scheduler skip a window scan?\par}
+{\large Evidence from two implementations of the same pruning test\par}
+
+\textbf{Finding.} On a held-out set of synthetic join graphs, skipping provably redundant scans reduced median planning time relative to the original multi-window implementation by about 5\% on each formal platform. The revised implementation still did not establish a speed advantage over a tight single window. All methods reproduced the full planner's commitments and simulated completion times.
+
+\block{A certificate for skipping work}
+Each candidate processor induces pending transfers on fixed paths. For a link, let $[r_i,d_i)$ enclose hop $i$ and let $p_i$ lower-bound its occupation. Let $C(a,b)$ be idle link time after subtracting prior reservations. A window can rule out a candidate only with a strict, conservatively verified overload
+\[
+   \sum_{i:\ r_i\ge a,\ d_i\le b} p_i > C(a,b).
+\]
+The original scanner (\code{fast}) looks for such windows after the tight envelope test. The replacement (\code{compact}) first asks if it can exclude the existence of a witness. Any proper endpoint subwindow omits at least one of the $q$ hops. A sufficient check for $q\ge3$ uses the common idle tail after the last prior booking ends at $t$:
+\[
+  (q-1)\max_i p_i < \min_i d_i-\max(t,\max_i r_i).
+\]
+Every nonempty subwindow in this test contains that tail. When this check is inconclusive, a backward pass tries to fit disjoint lower-demand segments into free calendar gaps inside each hop's bounds, omitting hops that span the envelope. Any proper window contains the segments of all hops it counts. Success therefore precludes a strict overload there. Failure falls back to the original scan. These temporary segments never enter the schedule.
+
+For two hops the implementation handles the few remaining windows directly. Ties and uncertain arithmetic retain the original conservative test or the full trial. The proof covers directed rounding, equal endpoints and the envelope precondition. See \code{docs/window\_algorithm.md} for the details. This certificate concerns a single link and makes no claim of feasible end-to-end transmission.
+
+\block{What changed on the 206 configurations?}
+Across 407,472 feasible positions per platform, both scanners excluded the same 3,474 additional positions beyond \code{tight}. Instrumented calendar queries fell from 1,220,001 to 410,515 (MSVC) and 410,526 (GCC). Trial hops stayed at 1,207,100. A separate policy (\code{select}) only prepares subwindow data for at least eight positive remote inputs with slack no greater than one local computation time. It retained 1,025 of the additional exclusions. A missed opportunity incurs a trial, never an unsupported rejection.
+
+\block{A counterexample and a reproducibility check}
+On a 32-processor instance (seed 880123), the gate kept only 25 of 136 extra exclusions. Trial hops rose from 9,730 to 16,630. The selective policy took 1.025 ms longer than \code{fast} on Windows and 0.596 ms longer on Arm64.
+
+Five configurations differed in \code{compact} scan counts between toolchains. Sorting tied releases and deadlines stably in a separate untimed control aligned both local counts. The recorded timings retain the original order. Position decisions and full replay traces agreed byte for byte across all three archived runs.
+
+\newpage
+{\color{ink}\LARGE\bfseries What the timings support\par}
+Each point is the median of per-configuration ratios of median host planning times. The join stratum contains 48 held-out graphs, each mapped to 8, 16 and 32 simulated processors. Each configuration uses two processes with ten balanced AB/BA pairs per contrast in each. Intervals resample entire base graphs 20,000 times. The four primary comparisons on two platforms use a family of eight tests. The small-graph safeguard also requires median and minimum ratios of at least $1/1.05$ and $1/1.20$.
+
+\begin{center}
+\includegraphics[width=.87\linewidth]{window_evidence.pdf}
+\end{center}
+\textbf{Two comparisons passed on both platforms.} Both \code{compact} and \code{select} beat \code{fast}. Against \code{tight}, the median ratios for \code{compact} were 0.992 and 0.988. One small Windows configuration reached 0.805. Against the preselected \code{capacity} reference, \code{select} reached 1.001 and 0.995. These separate pairs cannot establish a direct comparison of \code{capacity} and \code{compact}.
+
+\textbf{External scope.} The six 1,500-task graphs favored \code{compact} over \code{fast} more strongly than the 32 public configurations, which showed no extra exclusions. Those configurations derive from only four Cycles and four PyPSA-Eur records. These are exploratory strata. The hosted Arm64 VM and local x86-64 host differ in operating system, compiler and hardware. Node counts refer to a simulator. No conclusion on production network performance follows.
+
+{\footnotesize
+\textbf{Recovery.} Frozen \href{https://github.com/ajsjsjjbshshsj/HCDS/tree/c6a906e7096c5f10b29b2f916fae3f6fb0c52319/examples/extension}{source and manifest}, \href{https://github.com/ajsjsjjbshshsj/HCDS/actions/runs/52938244130}{Arm64 run},
+\href{https://github.com/wfcommons/WfInstances/tree/9a553f86520289f865b9d35fc64d497a414524c6}{pinned WfInstances input},
+\href{https://doi.org/10.1016/j.future.2021.09.043}{WfCommons} and \href{https://doi.org/10.5281/zenodo.12510982}{dataset record}. See \code{examples/extension/README.md} for the archived clocks and reconstruction. AI-assisted implementation and drafting require author review before any submission.\par}
+\end{document}
