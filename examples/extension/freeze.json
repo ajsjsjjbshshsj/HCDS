@@ -1,0 +1,102 @@
+{
+  "base": "6b0fc45",
+  "inventory": "c6fa8cc378b2c2896ee03b9299ce30e31e02cde11a44029eba09d57a9d15d7c0",
+  "pairs": [
+    [
+      "capacity",
+      "select"
+    ],
+    [
+      "compact",
+      "select"
+    ],
+    [
+      "fast",
+      "compact"
+    ],
+    [
+      "fast",
+      "select"
+    ],
+    [
+      "full",
+      "capacity"
+    ],
+    [
+      "tight",
+      "compact"
+    ],
+    [
+      "tight",
+      "fast"
+    ],
+    [
+      "tight",
+      "select"
+    ]
+  ],
+  "seeds": [
+    8806101,
+    8806102
+  ],
+  "sources": {
+    ".github/workflows/window-study.yml": "98a7f01638fadf307f9939857d298cfdcfd37d6c7699071de860f704d39a81a2",
+    "cpp/src/communication_engine.cpp": "a6e391908ed7fa4e10db02ef525d816bac7dc56973437e6f8496d740379811ec",
+    "cpp/src/cpop_scheduler.cpp": "c1bf684dc8c660999540674d3ae29fa1c6fb8d18e856e786de642a22c47f4e05",
+    "cpp/src/dag.cpp": "37da5de5d82b93a82f4ac5294c6b042bc155bc7b6603509bcb0fff00d0812d08",
+    "cpp/src/event_queue.cpp": "acc09f4904b695ec3990821e08b35fe08f3eb9654342b2cdbf46f820a62d88e2",
+    "cpp/src/fcfs_scheduler.cpp": "6493e50bb7c6be7c84cb57591ee7dd3f513459e14db99b4c9c5767eecf91e97b",
+    "cpp/src/heft_scheduler.cpp": "82d77fae9fb338b4524aca076b03651788ab5e0a090f18f3048e17691e8643b8",
+    "cpp/src/interval_calendar.cpp": "12b423ac0ca8bf80c5db30200bb6053598efa93deb812379a70a17cd4c2ea953",
+    "cpp/src/joint_placement.cpp": "9d973d111d992370a1ff7df13d70c4c5d07f8711e37f74143abcd05ce3bd174a",
+    "cpp/src/link_reservation_table.cpp": "efff42abdad1ea17bd9000c983aaa7a843a2266f032e2efe6eb07b4efe0f48ff",
+    "cpp/src/main.cpp": "6167212522b824a74ed72c05992706090ceb5228600322c376a0be3b5859dd9d",
+    "cpp/src/network_topology.cpp": "9121f892514e9cb86325e91d307ee4b9059aaa5f79e7c4c5ed836fdc7134409f",
+    "cpp/src/processor_set.cpp": "db4be98592c4724f1953551b3a52a2a0a14fdb4838e7c98051415ec45fc61ce6",
+    "cpp/src/schedule_diagnostics.cpp": "e0e85d0b053065430db90a679013556e07ce537826641e822d0d67e65c8817d7",
+    "cpp/src/scheduling_cost.cpp": "135e14d1389adfa46063bf2ec00708b2bf38db65de27c17d14cc330b425d2b3e",
+    "cpp/src/simulation_runtime.cpp": "3117ad4252fcbd5591e6a998434fdb1b3bc226cca67f7522d0065b7f32c2252a",
+    "cpp/src/simulator.cpp": "7be209ac2f2868b50618b718873d06c89fb41751df6184f3cff0cdee8d2947b2",
+    "cpp/src/sp_tca_heft_scheduler.cpp": "e6b30f57ff0e34f9511d3a2b53a746575ca298b0238ee778f2a3ffe4f0f4dd39",
+    "cpp/src/strict_fcfs.cpp": "b166e7242b4188a295205ef992bc906439ffcb10c0314485ebf68bc7278b2a5f",
+    "cpp/src/task_rank.cpp": "60dff5c14ade95ee6bc2e059bfc8118afce548f2d7c43b76606d773c2d6a3670",
+    "cpp/src/tca_heft_scheduler.cpp": "536651b114a35f2f790c47aa31b3f77184bf358852d786bdad718c2a15a07f42",
+    "docs/window_algorithm.md": "30b0e6c7e530446e3196d52bbcced155187c58ce12e13e844cda8783d29e16ad",
+    "docs/window_protocol.md": "2b285e947cc2c3cbed878b817732033f8a892c2eebc3f4cae16c53679cf57086",
+    "docs/window_sources.md": "3341cb0b81114638be35b5872b441df55e08c8fed43421e55c38db00edd4fd12",
+    "docs/window_statistics.md": "6af626fef4e4583809138395314d0012713e74cc9c73b00b3155427e3066663f",
+    "examples/extension/CMakeLists.txt": "3ef809afb38bcac0f4c7a588d2dc2806530ef8654e2aa998f74f778eb1d33a9c",
+    "examples/extension/bench.py": "c8e932332ecfe949472cc73ea5914cb83da3787484841d73b99807f44f61ecd5",
+    "examples/extension/compact_scan.h": "00b0a182d455c1fe23104af1870341b527335ae7ba1206131eceb38aae7a160e",
+    "examples/extension/overlay.py": "0d46701bc0cb72ed7f8790cc7aa4d6399ed62e53c80cd19f625ed8664ce96e66",
+    "examples/extension/public/cycles_1l1c.txt": "8dcb3e73a69a7a8909923b0505365fd7303221d1741087a3838db1956124c46d",
+    "examples/extension/public/cycles_1l2c.txt": "b8a627e77559c0e4cecf5a6bfbde8ac1628cb9c028fb2863389e3f4119030d3d",
+    "examples/extension/public/cycles_1l3c.txt": "f0ba3df0754e12c009155a8241b25643f15d524b758f36d0797045e0ef0d404b",
+    "examples/extension/public/cycles_2l1c.txt": "159474a5222529cc4cc558df1ae645d90f806111a6e8262580dc993aaab28f11",
+    "examples/extension/public/index.txt": "5a45c4bac678ab66f51af9d356e47df96eca47b58e2d51dad53dc3748a426027",
+    "examples/extension/public/manifest.csv": "c4fbb0344bbfd1892590d4ad13e2b69d80cae69c85b0d90fbeda26c0670a49cd",
+    "examples/extension/public/pypsa_n002.txt": "8710d6c7755719a77407dbb16d403adfb3f2978e914e214fffab5a927f6efdd7",
+    "examples/extension/public/pypsa_n004.txt": "314957ec5f274954e1f759c5622ae9ba711d4816992e822f93d2a5444a2407a5",
+    "examples/extension/public/pypsa_n012.txt": "8412c9a1f0a011d32d533f1cb3608159749d14e845be0046a79a583a637daa51",
+    "examples/extension/public/pypsa_n032.txt": "9ca428e3a9bdb94d65e7342df1533a333261806a88460f5e680cf3b09d4dafcf",
+    "examples/extension/public/upstream/.gitattributes": "67e17cb20fa936ebff8521cd0437240750ffd8c1f9e499fa5ce334f5f896ec6f",
+    "examples/extension/public/upstream/COPYING": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+    "examples/extension/public/upstream/LICENSE": "7f378a4367be6ccff61ea0f5408ebf73b35f2a1635573d1129239afb83c819bd",
+    "examples/extension/public/upstream/cycles-chameleon-1l-1c-9p-001.json.gz": "2e8d465a655fd2c713f3764d4835102dbc396c445d3723a16b75322384e0b634",
+    "examples/extension/public/upstream/cycles-chameleon-1l-2c-9p-001.json.gz": "0f12a29caa6d92d3a557b2fbce09895bf33fbe422161b104185fb43c2d030af2",
+    "examples/extension/public/upstream/cycles-chameleon-1l-3c-9p-001.json.gz": "a94d2b307119062424f2a25e66a5bb20b16ecdea6a97fad3a8a710eb20608ef5",
+    "examples/extension/public/upstream/cycles-chameleon-2l-1c-9p-001.json.gz": "c6785313647fd48bbf06fe5d70ddfebc787755db999ea3999411f5484197e85e",
+    "examples/extension/public/upstream/pypsa-eur-d31-h01-c005-n002.json.gz": "690c935c7ba301b1d31d9e8a53172c3d7ad95eea9f52d70acfb9f5d6a43516cf",
+    "examples/extension/public/upstream/pypsa-eur-d31-h01-c005-n004.json.gz": "e6bae2c9419a46c83b0db4886ee8f28a38691274e5a3a1d60b81002c7ad63295",
+    "examples/extension/public/upstream/pypsa-eur-d31-h01-c005-n012.json.gz": "d69bab83fab2b00a093284340a6c203a4b507715955594078e122969d749f596",
+    "examples/extension/public/upstream/pypsa-eur-d31-h01-c005-n032.json.gz": "8ff0ffeab14bfbbda433399deecf983b0c1aa80279fad0346e9f4307d316768f",
+    "examples/extension/select_gate.h": "0f7594d30beadc448da2b641b14119caf080e2faa8cf3a75d68acedeafa3fd70",
+    "examples/extension/stats_ext.py": "1df529e0c630cbb81660bb09c8ca981cd742567876d6c4e467dfeb901313084f",
+    "examples/extension/study.cpp": "eedcaa1d0a0d31935d1ad9471124d93a694f7fb4063bb611de8e9af457479b51",
+    "examples/extension/test_compact.cpp": "2a06414bc0d05a07be229863464b4b8cc5bce962a51d1fc03071b69e01dcf543",
+    "examples/extension/workflows.py": "7c178b84447226e7cb2bbef5341299b613582291f3c5d5e4c9b8f9f489032a8e",
+    "examples/step87/frozen.json": "2faebee83e8d0fd542ffbf8753b1921fabe5f2189b6cc9653613de250ec1ae2b",
+    "examples/step87/history.csv": "d8897c1b5440964db7ac935a26085448fbb9817b5c1d5635fbd3cc52d380f591",
+    "examples/step87/manifest.csv": "701b577df12bc109ca7059e9466c83ed4b3c2506f97c7ed282ca3ace6151f5a6"
+  }
+}

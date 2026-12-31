@@ -1,0 +1,38 @@
+name: Frozen window study
+on:
+  push:
+    branches: [codex/step-8-8a-window-cost]
+    paths: [examples/extension/freeze.json]
+
+permissions:
+  contents: read
+
+jobs:
+  arm:
+    name: Independent Ubuntu Arm64 timing
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and check the isolated planner
+        run: |
+          cmake -S examples/extension -B build-ext -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-ext --parallel 3
+          ctest --test-dir build-ext --output-on-failure
+      - name: Audit, replay and time the locked matrix
+        run: |
+          python3 -B examples/extension/bench.py run build-ext --host arm --output build-ext/run
+          python3 -B examples/extension/bench.py export build-ext/run --output build-ext/verified
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: arm-window-study
+          path: |
+            build-ext/verified/
+            build-ext/run/*.gz
+            build-ext/run/*.csv
+            build-ext/run/*.json
+          retention-days: 7
+          if-no-files-found: warn
