@@ -295,7 +295,7 @@ TcaHeftResult plan_tasks(const Dag& dag, const ProcessorSet& processors,
                 if (best) upper = best->timing.finish_time_s;
                 const auto row = pruning->screen(i, pos, upper, topology, slots[p], links);
                 pruning->record(row);
-                if (row.action == Screening::Evaluated || row.action == Screening::ZeroFallback ||
+                if (pruning->shadow() || row.action == Screening::Evaluated || row.action == Screening::ZeroFallback ||
                     row.action == Screening::NumericFallback) {
                     evaluate(p, &pos);
                 }
@@ -341,6 +341,14 @@ TcaHeftResult plan_tasks(const Dag& dag, const ProcessorSet& processors,
 }
 
 }  // namespace
+
+double detail::probe_trial(const Task& task, const std::vector<Input>& inputs, const ProcessorSet& ps,
+                           PlanningRoutes& routes, const TcaHeftResult& prefix,
+                           const IntervalCalendar& slot, const std::vector<IntervalCalendar>& links,
+                           BoundedPosition& prepared) {
+    return try_placement(task, prepared.processor, inputs, ps, routes, prefix, slot, &links,
+                         &prepared, nullptr).value().timing.finish_time_s;
+}
 
 TcaHeftResult TopologyNoQueueScheduler::schedule(
     const Dag& dag, const ProcessorSet& processors, const NetworkTopology& topology,

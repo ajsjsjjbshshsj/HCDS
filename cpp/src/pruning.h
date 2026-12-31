@@ -37,6 +37,9 @@ public:
         PlanningRoutes& routes, const TcaHeftResult& prefix, const IntervalCalendar& slot,
         bool nearest);
 
+    bool shadow() const { return level_ == PruningLevel::Shadow; }
+    // 校准使用与 Always 相同的特征与决策开销，单独测量第一级。
+    void calibrate_envelope_only() { scan_.reset(); }
     std::size_t bucket_bytes() const { return storage_bytes_; }
     void record(const ScreeningRecord&);
     ScreeningRecord screen(TaskId task, const BoundedPosition&, std::optional<double> incumbent,
@@ -58,6 +61,9 @@ private:
     Screening check_subwindows(double deadline, const std::vector<IntervalCalendar>& links,
                                ScreeningRecord& row);
 
+    bool gate(int stage, int bin, bool pressure);
+    std::vector<unsigned char> marks_;
+    std::uint32_t random_state_ = 8506100;
     PruningLevel level_;
     bool record_;
     std::vector<Window> windows_;
@@ -69,5 +75,10 @@ private:
     std::vector<std::vector<WindowHop>> jobs_;
     std::size_t storage_bytes_ = 0;
 };
+
+// 同前缀校准专用。与正式调度共用试排代码，丢弃临时日历，不允许提交。
+double probe_trial(const Task&, const std::vector<Input>&, const ProcessorSet&, PlanningRoutes&,
+                   const TcaHeftResult&, const IntervalCalendar&,
+                   const std::vector<IntervalCalendar>&, BoundedPosition&);
 
 }  // namespace hcds::detail

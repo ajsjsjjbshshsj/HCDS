@@ -22,6 +22,10 @@ public:
     // 仅用于排除不可能过载的窗。严格判败仍须使用可用容量上界。
     double free_time_lower(double start, double end) const;
 
+    double last_finish() const { return intervals_.empty() ? 0 : intervals_.rbegin()->second; }
+    // 压力曲线只读取已提交的旧区间，不能在此写入预约。
+    const std::map<double, double>& intervals() const { return intervals_; }
+
 private:
     std::map<double, double> intervals_;
 };

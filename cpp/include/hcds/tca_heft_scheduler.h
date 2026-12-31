@@ -27,6 +27,8 @@ struct PlanningWork {
     std::size_t subwindow = 0, envelopes = 0, windows = 0, calendar_queries = 0;
     std::size_t peak_bytes = 0, ambiguous = 0, shared = 0, multiple = 0;
     std::size_t propagations = 0, delayed = 0;
+    // 仅分项审计计时。配对 T 关闭这些内层时钟。
+    std::uint64_t feature_ns = 0, decision_ns = 0, pressure_ns = 0, check_ns = 0;
 };
 
 struct PlanningOptions {
