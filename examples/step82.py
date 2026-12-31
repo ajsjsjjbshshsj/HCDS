@@ -1,4 +1,4 @@
-"""Run the Step 8.2 release benchmark on the two development seeds only."""
+"""Run the Step 8.2 / 8.3 release benchmark on the two development seeds only."""
 import argparse
 import csv
 import gzip
@@ -30,7 +30,7 @@ def cpu_model():
     return platform.processor()
 
 
-def environment(build, exe):
+def environment(build, exe, step83=False):
     cache = (build / "CMakeCache.txt").read_text(encoding="utf-8")
     flags = dict(re.findall(r"^(CMAKE_\w+):\w+=(.*)$", cache, flags=re.M))
     require(flags["CMAKE_BUILD_TYPE"] == "Release", "use a single-config Release build")
@@ -41,6 +41,8 @@ def environment(build, exe):
     paths += [*ROOT.glob("examples/*.h"), ROOT / "examples/step82_experiment.cpp",
               ROOT / "examples/step6_inputs.cpp", ROOT / "examples/step6/manifest.csv",
               ROOT / "docs/step82_protocol.md", Path(__file__).resolve()]
+    if step83:
+        paths += [ROOT / "docs/step83_protocol.md", ROOT / "docs/step83_safety.md"]
     return {
         "os": platform.platform(), "cpu": cpu_model(), "architecture": platform.machine(),
         "compiler": re.search(r'set\(CMAKE_CXX_COMPILER_ID "([^"]+)"', compiler)[1],
@@ -53,8 +55,10 @@ def environment(build, exe):
     }
 
 
-def check_historical(audit):
+def check_historical(audit, step83=False):
     """Historical reference is read-only. Never update Step 6 digests or clocks."""
+    if step83:
+        audit = {key: v for key, v in audit.items() if key[1].split(".")[0] in METHODS}
     with (REFERENCE / "dev/runs.csv").open(encoding="ascii", newline="") as stream:
         seen = set()
         for r in csv.DictReader(stream):
@@ -95,21 +99,27 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("build", type=Path)
     parser.add_argument("output", type=Path, help="new directory for a single build")
+    parser.add_argument("--step83", action="store_true", help="run the pre-route and stop experiment")
     args = parser.parse_args()
+    extra = ["--step83"] if args.step83 else []
+    if args.step83:
+        from summarize_step83 import read_audit as audit_reader
+    else:
+        audit_reader = read_audit
     build = args.build.resolve()
     extension = ".exe" if os.name == "nt" else ""
     exe = build / ("step82_experiment" + extension)
     cases = development()
     inputs = catalog(build / ("step6_inputs" + extension))
     require([r for r in inputs if r["split"] == "dev"] == list(cases.values()), "dev manifest mismatch")
-    meta = environment(build, exe)
+    meta = environment(build, exe, args.step83)
     args.output.mkdir(parents=True, exist_ok=False)
     raw = args.output / "raw"
     raw.mkdir()
     for action in ("audit", "1", "2"):
         require(hashlib.sha256(exe.read_bytes()).hexdigest() == meta["executable_sha256"],
                 "binary changed between phases")
-        with subprocess.Popen([exe, raw, action], stderr=subprocess.PIPE, encoding="utf-8",
+        with subprocess.Popen([exe, raw, action, *extra], stderr=subprocess.PIPE, encoding="utf-8",
                               errors="replace") as child:
             meta["processes"][action] = child.pid
             _, error = child.communicate()
@@ -117,11 +127,12 @@ def main():
                 (raw / "failure.txt").write_text(error, encoding="utf-8")
                 raise RuntimeError(f"{action} failed, timings rejected: {error}")
         if action == "audit":
-            check_historical(read_audit(raw, cases))
+            check_historical(audit_reader(raw, cases), step83=args.step83)
             print("matched 176 Step 6 development references, beginning paired timing", flush=True)
-    require(environment(build, exe)["sources"] == meta["sources"], "source changed during timing")
+    require(environment(build, exe, args.step83)["sources"] == meta["sources"], "source changed during timing")
     archive(raw, args.output / "data", meta)
-    subprocess.run([sys.executable, "-B", Path(__file__).with_name("summarize_step82.py"),
+    subprocess.run([sys.executable, "-B", Path(__file__).with_name(
+        "summarize_step83.py" if args.step83 else "summarize_step82.py"),
                     args.output / "data", args.output / "summary"], check=True)
 
 

@@ -8,7 +8,9 @@ namespace hcds {
 
 // 依次累加。Ordered 仅预计算路径和下界、调整枚举次序，全部完整试排。
 enum class PruningLevel { Disabled, Ordered, NoQueue, Capacity, SlotDeadline };
-enum class Screening { Evaluated, ZeroFallback, NumericFallback, LowerBound, Capacity, SlotDeadline };
+enum class Screening {
+    Evaluated, ZeroFallback, NumericFallback, LowerBound, Capacity, SlotDeadline, BeforeRoute, Partial
+};
 
 struct PruningCounts {
     std::size_t feasible = 0;
@@ -18,6 +20,7 @@ struct PruningCounts {
     std::size_t by_lower_bound = 0;
     std::size_t by_capacity = 0;
     std::size_t by_slot = 0;
+    std::size_t by_pre = 0, by_stop = 0, unsafe = 0;
 };
 
 struct CapacityProof {
@@ -38,6 +41,10 @@ struct ScreeningRecord {
     // 记录实际到达的最后一级，便于区分通过、判败和中途数值回退。
     // 0 未进入，1 下界，2 松窗，3 检查槽截止，4 紧窗。
     unsigned checks = 0;
+    double initial_s = 0;
+    bool certified = false;
+    std::size_t processed_hops = 0;
+    double partial_ready_s = 0, partial_bound_s = 0;
 };
 
 struct SpTcaHeftResult {
@@ -51,6 +58,14 @@ public:
     SpTcaHeftResult schedule(const Dag&, const ProcessorSet&, const NetworkTopology&,
                              const StaticCommunicationCosts&,
                              PruningLevel level = PruningLevel::SlotDeadline,
+                             bool record_audit = false, PlanningOptions options = {}) const;
+};
+
+// 以忽略通信的插空下界排序，再逐个应用原 capacity。两项排除可独立关闭。
+class FrontierScheduler {
+public:
+    SpTcaHeftResult schedule(const Dag&, const ProcessorSet&, const NetworkTopology&,
+                             const StaticCommunicationCosts&, bool before_route, bool early_stop,
                              bool record_audit = false, PlanningOptions options = {}) const;
 };
 

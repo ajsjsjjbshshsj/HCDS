@@ -30,7 +30,9 @@
 
 [Step 8.1 查新](step81/README.md)已收窄 H2、H3。经典子集过载检验能判别原双例，恢复旧占用后仍有[等价解释](step81/windows.md)。[SEER 与理性估值](step81/adaptive.md)已分别研究新增删值预测与预期收益。优先验证从当前 Full 前缀构造更紧的多跳界是否值得，以及同样的严格判据在何种输入上能收回启用成本。仅有新名称、更多窗口或更高命中率均不足以支持创新。
 
-[Step 8.2 开发集](step82_results.md)已按预定规则选定 capacity。160 个主组输入上，capacity 相对 Full 的配对时间比 T(Full)/T(capacity) 中位数为 MSVC 1.284、GCC 1.108。与仅下界直接比较，T(lower)/T(capacity) 仅 1.007、1.002。小图探针上均有减速。后续应优先解释各级都要支付的寻路与准备成本，H1～H4 仍待验证。
+[Step 8.2 开发集](step82_results.md)已按预定规则选定 capacity。160 个主组输入上，capacity 相对 Full 的配对时间比 T(Full)/T(capacity) 中位数为 MSVC 1.284、GCC 1.108。与仅下界直接比较，T(lower)/T(capacity) 仅 1.007、1.002。小图探针上均有减速。该轮数据与后续重新计时分开归档。
+
+[Step 8.3 分项消融](step83_results.md)对 H1 给出分项证据。原 Full 仍为等价参照。160 例轻量无缓存主组，固定访问顺序后，单开寻路前界使查询减少 31,597 次，T(basis)/T(pre) 中位数为 MSVC 1.332、GCC 1.261。同次规划内缓存也降低了路径查询的实际成本。早停仅省去 1,021 个预约跳，未显示稳定净收益。新顺序与原 capacity 相比增加了完整试排，双方同缓存时 T(capacity)/T(both) 为 0.965、1.033。后续 H2、H3 需保持相同顺序、同一 U 和缓存策略，保留原 capacity 独立对照。H4 另按未使用的基础图与公开工作流分层验证。开发结果不代替独立留出。
 
 Step 8.8 按[独立验证的判读规则](experiment_plan.md#step-87-冻结与独立留出)选择论文主张。所有效率假设都以[逐步等价](algorithm_plan.md#step-8-决策等价的候选筛选)为前提。
 

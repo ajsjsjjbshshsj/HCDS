@@ -22,6 +22,8 @@ Step 6 已完成[正式配对与独立留出验证](docs/step6_results.md)。800
 
 **[Step 8.2 · 强对照与开发集计时](docs/step82_results.md)**　两套构建分别复核 176 例，原 Full 和四级 SP 的提交、预约与独立重放一致。160 例主组均选 capacity 作后续强固定对照，16 个小图探针全部减速。见[顺序与输出影响](docs/step82_effects.png)、[原始计时](examples/step82/)及[重建命令](docs/step82_results.md#如何复现)。
 
+**[Step 8.3 · 寻路前下界、缓存与试排早停](docs/step83_results.md)**　两套构建逐步等价。160 例轻量无缓存主组上，T(capacity)/T(both) 中位比为 MSVC 1.151、GCC 1.131。双方均缓存时为 0.965、1.033。寻路前界节省了部分查询，早停没有稳定净加速。见[消融图](docs/step83_ablation.png)、[安全证明](docs/step83_safety.md)和[重建命令](examples/README.md#step-83-寻路缓存与试排早停)。
+
 **如何读结果**　HEFT 和 CPOP 用调用方提供的[有向带宽矩阵和发送端启动时间](docs/system_model.md#规划阶段的平均通信成本)做预测。评价以模拟器重放的 makespan 为准，宿主机调度耗时另计。[已有小图](docs/experiment_plan.md#预研与正式实验的边界)只用于验证思路。[冻结版本和输入](docs/step6_protocol.md)与[复现命令](examples/README.md#step-6-留出实验)可独立核查。模拟时间不代表真实集群实测。
 
 ## 先跑一次

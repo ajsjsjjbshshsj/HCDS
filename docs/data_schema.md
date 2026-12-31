@@ -108,3 +108,16 @@
 ## Step 8.2 开发集配对数据
 
 [数据字典](step82_results.md#数据字典)说明两个构建各自的运行环境、输入摘要、候选证据、完整试排、逐轮纳秒记录、顺序、分组与选择结果。样例见 [MSVC](../examples/step82/msvc/) 与 [GCC](../examples/step82/gcc/)。轻量模式的零明细行数不能解释为零次试排。
+
+## Step 8.3 前置成本与消融
+
+[MSVC 样例](../examples/step83/msvc/)和 [GCC 样例](../examples/step83/gcc/)使用相同字段。下列新增字段由[审计过程](../examples/step83_audit.h)与[汇总程序](../examples/summarize_step83.py)给出。秒用 `_s`，宿主机纳秒用 `_ns`，空字段表示不适用。
+
+| 文件 | 口径 |
+|---|---|
+| run.json、clock1/2.csv、timings1/2.csv.gz | 沿用 [Step 8.2 字段](step82_results.md#数据字典)，本轮使用 8306101、8306102。每轮 A 和 B 各从空计划调用一次。预热和审计不进入逐轮表 |
+| audit.csv | 每例 × 9 方法 × 2 输出 × 2 路由。内存拒绝 memory、不可达 unreachable、有效 feasible 之和等于任务数乘处理器数。feasible 等于 evaluated 与 lower、capacity、slot、pre、stop 五项之和。unsafe 为没有安全证书而完整试排的有效位置数，包含在 zero 或 numeric 中，两种回退都属于 evaluated |
+| audit.csv 工作量 | queries = searches + hits。searches 为真正调用寻路函数的次数，含零跳和不可达。cache 模式 entries 等于 searches。cache_build_ns 单独测量空表构造和插入。prepared_hops 为准备无队列界时访问的跳数，trial_hops 为实际试排的预约跳数，已含 partial_hops。hops 只统计获选预约。records 是保留的完整试排数，light 固定为 0 |
+| positions.csv.gz | 仅四个新增方法，逐例、方法、前缀、位置。visit 从 0 开始，内存拒绝与不可达无访问编号。initial_s 是 L₀，certified 为 0 时以 0 排序。checks 为空、L、LC。pre 将 lower_s 记为 L₀，其余认证位置记无排队界。eft_s 来自对照 Full。routes、hops 描述完整位置的潜在工作量。stop 的 processed_hops、partial_ready_s、partial_bound_s 记录实际中止证据。容量证据六列沿用上一步 |
+| trials.csv.gz | 九个方法各存一份实际完成的处理器试排，仅完整试排可以更新 incumbent_s。其余缓存及输出模式由 C++ 等价检查覆盖 |
+| groups.csv、work.csv | 分组的逐例中位比、分位数、顺序与进程敏感性、最差值沿用上一步。work 仅汇总 light，每例每方法每路由只计一次。primary 为 A+B，C 单列。cases.csv 可从原始计时重建，故不重复归档 |

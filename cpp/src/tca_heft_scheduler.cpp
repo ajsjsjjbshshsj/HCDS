@@ -5,6 +5,7 @@
 #include "hcds/task_rank.h"
 #include "placement_trial.h"
 #include "pruning.h"
+#include "route_safety.h"
 #include "simulation_time.h"
 
 #include <algorithm>
@@ -68,13 +69,32 @@ struct Candidate {
     std::vector<TransferRecord> transfers;
 };
 
+// 只在当前候选的私有试排中使用。无等待的路径不可能突破已通过的无队列界。
+struct StopCheck {
+    ScreeningRecord& row;
+    double predecessor_finish, duration, limit;
+    std::size_t remaining = 0, processed = 0;
+
+    bool loses(const IntervalCalendar& slot, double arrival, bool delayed) {
+        ++processed;
+        if (--remaining == 0 || !delayed || arrival <= predecessor_finish) return false;
+        const auto bound = slot.find_earliest(arrival, duration).second;
+        if (bound <= limit) return false;
+        row.action = Screening::Partial;
+        row.processed_hops = processed;
+        row.partial_ready_s = arrival;
+        row.partial_bound_s = bound;
+        return true;
+    }
+};
+
 // links 为空指针时使用无排队对照。两组均按相同的路径逐跳累加，
 // 即使没有排队也保留相同的浮点加法次序。
 std::optional<Candidate> try_placement(
     const Task& task, ProcessorId p, const std::vector<Input>& inputs,
     const ProcessorSet& processors, detail::PlanningRoutes& routes,
     const TcaHeftResult& prefix, const IntervalCalendar& processor,
-    const Calendars* links, detail::BoundedPosition* prepared = nullptr) {
+    const Calendars* links, detail::BoundedPosition* prepared, StopCheck* stop) {
     const auto target = processors.get_processor(p).network_node_id;
     std::optional<LinkTrial> trial;
     if (links) {
@@ -97,10 +117,19 @@ std::optional<Candidate> try_placement(
                 return std::nullopt;
             }
             std::vector<HopRecord> hops;
+            bool delayed = false;
             for (const auto id : route->links) {
+                if (routes.work) ++routes.work->trial_hops;
                 const double service = routes.topology.get_link(id).service_time_s(input.bytes);
                 if (trial) {
                     hops.push_back(trial->reserve(id, arrival, service));
+                    if (stop) {
+                        delayed = delayed || hops.back().start_time_s > arrival;
+                        if (stop->loses(processor, hops.back().finish_time_s, delayed)) {
+                            if (routes.work) routes.work->partial_hops += stop->processed;
+                            return std::nullopt;  // 丢弃整个 LinkTrial
+                        }
+                    }
                     arrival = hops.back().finish_time_s;
                 } else {
                     arrival = detail::finish_time(arrival, service);
@@ -146,13 +175,78 @@ struct PlacementStudy {
     bool observe_only = false;
 };
 
+struct Frontier {
+    bool before_route, early_stop;
+};
+
+struct InitialPosition {
+    ProcessorId processor;
+    double duration, lower;
+    bool certified;
+};
+
+// 四组共用同一访问顺序。没有安全证书时连插空下界也不求，按原试排检查可达性。
+template<class Evaluate>
+void visit_frontier(const Frontier& mode, const detail::RouteSafety& safety,
+                    const Task& task, const std::vector<Input>& inputs, const ProcessorSet& ps,
+                    detail::PlanningRoutes& routes, const TcaHeftResult& prefix,
+                    const Calendars& slots, const Calendars& links, detail::PruningPass& pass,
+                    const std::optional<Candidate>& best, Evaluate evaluate) {
+    double finish = 0;
+    for (const auto& x : inputs) finish = std::max(finish, prefix.finish_times[x.source]);
+    std::vector<InitialPosition> order;
+    order.reserve(ps.size());
+    for (ProcessorId p = 0; p < ps.size(); ++p) {
+        if (!ps.is_memory_feasible(p, task.memory_demand_mb)) continue;
+        const auto w = ps.execution_time(task, p);
+        const bool safe = safety.certified(prefix.predicted_makespan, w, inputs.size());
+        const double lower = safe ? slots[p].find_earliest(finish, w).second : 0;
+        order.push_back({p, w, lower, safe});
+    }
+    std::sort(order.begin(), order.end(), [](const auto& a, const auto& b) {
+        return std::tie(a.lower, a.processor) < std::tie(b.lower, b.processor);
+    });
+    for (const auto& [p, duration, lower, safe] : order) {
+        std::optional<double> upper;
+        if (best) upper = best->timing.finish_time_s;
+        if (!safe) {
+            if (evaluate(p, nullptr)) {
+                ++pass.counts.unsafe;
+                pass.record({task.id, p, duration == 0 ? Screening::ZeroFallback
+                                                       : Screening::NumericFallback, 0, upper});
+            }
+            continue;
+        }
+        if (mode.before_route && upper && lower > detail::up(*upper)) {
+            ScreeningRecord row{task.id, p, Screening::BeforeRoute, lower, upper};
+            row.initial_s = lower;
+            row.certified = true;
+            pass.record(row);
+            continue;
+        }
+        auto pos = pass.prepare_one(p, duration, inputs, ps, routes, prefix, slots[p], true);
+        if (!pos || pos->verify_unreachable) throw std::logic_error("invalid reachability certificate");
+        auto row = pass.screen(task.id, *pos, upper, routes.topology, slots[p], links);
+        row.initial_s = lower;
+        row.certified = true;
+        if (mode.early_stop && upper && row.action == Screening::Evaluated && !pos->inputs.empty()) {
+            StopCheck stop{row, finish, duration, detail::up(*upper)};
+            for (const auto& x : pos->inputs) stop.remaining += x.route.links.size();
+            evaluate(p, &*pos, &stop);
+        } else if (row.action != Screening::LowerBound && row.action != Screening::Capacity) {
+            evaluate(p, &*pos);
+        }
+        pass.record(row);
+    }
+}
+
 TcaHeftResult plan_tasks(const Dag& dag, const ProcessorSet& processors,
                          const NetworkTopology& topology, const StaticCommunicationCosts& costs,
                          Queueing queueing, PlacementStudy* study = nullptr,
                          detail::PruningPass* pruning = nullptr, bool topological = false,
-                         PlanningOptions options = {}) {
+                         PlanningOptions options = {}, const Frontier* frontier = nullptr) {
     validate_processor_network_mapping(processors, topology);
-    detail::PlanningRoutes routes(topology, options.cache_routes);
+    detail::PlanningRoutes routes(topology, options.cache_routes, options.work);
     TcaHeftResult result;
     result.upward_ranks = compute_upward_ranks(dag, processors, costs);
     result.scheduling_order = topological ? dag.topological_order()
@@ -168,13 +262,15 @@ TcaHeftResult plan_tasks(const Dag& dag, const ProcessorSet& processors,
     Calendars slots(processors.size());
     const bool reserve = queueing == Queueing::Reserve;
     Calendars links(reserve ? topology.link_count() : 0);
+    std::optional<detail::RouteSafety> safety;
+    if (frontier) safety.emplace(dag, processors, topology);
     for (const TaskId i : result.scheduling_order) {
         const auto& task = dag.tasks()[i];
         std::optional<Candidate> best;
-        auto evaluate = [&](ProcessorId p, detail::BoundedPosition* prepared) {
+        auto evaluate = [&](ProcessorId p, detail::BoundedPosition* prepared, StopCheck* stop = nullptr) {
             auto candidate = try_placement(task, p, inputs[i], processors, routes,
-                                           result, slots[p], reserve ? &links : nullptr, prepared);
-            if (!candidate) return;
+                                           result, slots[p], reserve ? &links : nullptr, prepared, stop);
+            if (!candidate) return false;
             ++result.completed_trials;
             if (options.keep_trials) result.trials[i].push_back(candidate->timing);
             // SP 会改变枚举顺序，打平时显式比较处理器 ID。
@@ -182,8 +278,12 @@ TcaHeftResult plan_tasks(const Dag& dag, const ProcessorSet& processors,
                          std::tie(best->timing.finish_time_s, best->timing.processor_id)) {
                 best = std::move(candidate);
             }
+            return true;
         };
-        if (pruning) {
+        if (frontier) {
+            visit_frontier(*frontier, *safety, task, inputs[i], processors, routes, result,
+                           slots, links, *pruning, best, evaluate);
+        } else if (pruning) {
             auto positions = pruning->prepare(task, inputs[i], processors, routes, result, slots);
             for (auto& pos : positions) {
                 const auto p = pos.processor;
@@ -193,20 +293,23 @@ TcaHeftResult plan_tasks(const Dag& dag, const ProcessorSet& processors,
                 }
                 std::optional<double> upper;
                 if (best) upper = best->timing.finish_time_s;
-                if (!pruning->eliminate(i, pos, upper, topology, slots[p], links)) {
+                const auto row = pruning->screen(i, pos, upper, topology, slots[p], links);
+                pruning->record(row);
+                if (row.action == Screening::Evaluated || row.action == Screening::ZeroFallback ||
+                    row.action == Screening::NumericFallback) {
                     evaluate(p, &pos);
                 }
-            }
-            if (options.keep_trials) {
-                auto& tried = result.trials[i];
-                std::sort(tried.begin(), tried.end(), [](const auto& a, const auto& b) {
-                    return a.processor_id < b.processor_id;
-                });
             }
         } else {
             for (ProcessorId p = 0; p < processors.size(); ++p) {
                 if (processors.is_memory_feasible(p, task.memory_demand_mb)) evaluate(p, nullptr);
             }
+        }
+        if (pruning && options.keep_trials) {
+            auto& tried = result.trials[i];
+            std::sort(tried.begin(), tried.end(), [](const auto& a, const auto& b) {
+                return a.processor_id < b.processor_id;
+            });
         }
         // 秩计算已确保至少一台机器内存可行。其余不可行原因是输入不可达。
         if (!best) {
@@ -264,6 +367,16 @@ SpTcaHeftResult SpTcaHeftScheduler::schedule(
     }
     detail::PruningPass pass(level, record_audit, net.link_count());
     auto plan = plan_tasks(dag, ps, net, costs, Queueing::Reserve, nullptr, &pass, false, options);
+    return {std::move(plan), pass.counts, std::move(pass.audit)};
+}
+
+SpTcaHeftResult FrontierScheduler::schedule(
+    const Dag& dag, const ProcessorSet& ps, const NetworkTopology& net,
+    const StaticCommunicationCosts& costs, bool before_route, bool early_stop, bool record_audit,
+    PlanningOptions options) const {
+    const Frontier mode{before_route, early_stop};
+    detail::PruningPass pass(PruningLevel::Capacity, record_audit, net.link_count());
+    auto plan = plan_tasks(dag, ps, net, costs, Queueing::Reserve, nullptr, &pass, false, options, &mode);
     return {std::move(plan), pass.counts, std::move(pass.audit)};
 }
 
