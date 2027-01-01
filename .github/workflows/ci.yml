@@ -87,3 +87,13 @@ jobs:
         run: |
           python -B examples/placement89/report89.py --check
           python -B examples/placement89/chains89.py --check
+      - name: Test planning orders and future contention estimates
+        run: |
+          cmake -S examples/order810 -B build-order ${{ matrix.options }}
+          cmake --build build-order --config Release --parallel
+          ctest --test-dir build-order -C Release --output-on-failure --no-tests=error
+      - name: Verify Step 8.10 choices, traces, grouped intervals and tail losses
+        if: runner.os == 'Linux'
+        run: |
+          python -B examples/order810/report810.py --check
+          python -B examples/order810/chains810.py --check
