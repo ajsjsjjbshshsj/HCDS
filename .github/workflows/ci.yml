@@ -108,3 +108,14 @@ jobs:
           python -B examples/adaptive811/report811.py --check
           python -B examples/adaptive811/chains811.py --check
           python -B examples/adaptive811/summary811.py --check
+      - name: Test seven candidates and descendant deadlines
+        run: |
+          cmake -S examples/diverse812 -B build-diverse ${{ matrix.options }}
+          cmake --build build-diverse --config Release --parallel
+          ctest --test-dir build-diverse -C Release --output-on-failure --no-tests=error
+      - name: Rebuild Step 8.12 banks, risk, cutoff witnesses and paired outcomes
+        if: runner.os == 'Linux'
+        run: |
+          python -B examples/diverse812/report812.py --check
+          python -B examples/diverse812/chains812.py --check
+          python -B examples/diverse812/summary812.py --check
