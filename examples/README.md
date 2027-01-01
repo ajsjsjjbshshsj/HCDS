@@ -311,3 +311,7 @@ python -B examples/paper88.py --package build-step88/review
 ## Step 8.9 放置与整图工期
 
 [Step 8.9 构建和复算](placement89/README.md)提供 suffix 示例、历史回归、独立清单、16 种策略及 [工期和额外调度成本](../docs/step89_results.md)。请将复测写入新的构建目录。
+
+## Step 8.10 顺序与未来通信
+
+[独立构建和归档](order810/README.md)包含 20 种方案、全量重放核对、配对统计和[退化关键链](../docs/step810_results.md)。本轮 100 个基础组已经用于验证。

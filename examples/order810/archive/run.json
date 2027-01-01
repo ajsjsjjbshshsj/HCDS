@@ -1,0 +1,23 @@
+{
+  "binary": "9c64f7fd8098a67f5b659e336448ac07aebe52e1b46a83baef84e6d47c64ce77",
+  "commit": "c4bd7b8fb4f4813f8a1511b963668b801fa1dc1f",
+  "compiler": {
+    "CMAKE_CXX_COMPILER_ID": "MSVC",
+    "CMAKE_CXX_COMPILER_VERSION": "19.44.35109.1"
+  },
+  "cpu": "Intel(R) Core(TM) i9-14900HX",
+  "files": {
+    "choices.csv.gz": "755cc3c16016d55b0f02ec3d1ea288d13e905e859ec83afdb1af027b530e028c",
+    "dag.txt.gz": "ae1aef6404dda1da1d5f0383c1025cdf941fbb5b8dcf3df5ef1aeffd1debbd80",
+    "design.csv": "98e7ba5e12e45c1d477da400edfb57fd64be50bafcd50c0162a39821d289b84f",
+    "runs.csv.gz": "8d1a1e3d94d7176b93b638f9fd34d41876a133b949f6adf0e16b7c3355775e29",
+    "time1.csv.gz": "f04bfc4b1f915893043ac8f1be15c1314ac892282a87465f909810e45b427732",
+    "time2.csv.gz": "ec2b6402bdac300ae6b458d9ee06102fe08ea7b43f3dc758fbe95d6ffa40745e",
+    "trace.txt.gz": "c2f8da89e29e9ed8f36d4424efa862cc5e5318ee42d469c8094847d598145130"
+  },
+  "lock": "5a8b0439d088aafc164d353d8a6219f3306d10b21928f715a092e7a9ea7adf7e",
+  "manifest": "729a6ee664ea03e40088e7470f61cc809b28c75d90944a84e9375ede6e8eba9e",
+  "python": "3.12.4",
+  "release": "11",
+  "system": "Windows"
+}
