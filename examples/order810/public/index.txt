@@ -1,0 +1,12 @@
+star_4
+star_8
+star_12
+star_16
+varlo_2
+varlo_4
+varlo_8
+varlo_12
+blast_small
+blast_large
+blast_medium
+bwa_small

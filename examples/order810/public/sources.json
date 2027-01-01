@@ -1,0 +1,50 @@
+{
+  "star_4": [
+    "snakemake/rna-seq-star-deseq2/rna-seq-star-deseq2_4sample_notrim_nopca_1contrast_default.json",
+    "313c1c2e769387a4432a2adde69df685fd53782ed18a610c0e15befa89e24c00"
+  ],
+  "star_8": [
+    "snakemake/rna-seq-star-deseq2/rna-seq-star-deseq2_8sample_notrim_nopca_1contrast_default.json",
+    "96258e3f0ab4ecb3840c8087170f1650509f4cc57c533e05bc778b899565265d"
+  ],
+  "star_12": [
+    "snakemake/rna-seq-star-deseq2/rna-seq-star-deseq2_12sample_notrim_nopca_1contrast_additive.json",
+    "642cbb0b149d8d719e3ed73a7a6b348939e8facf99eef72cffb8075e5257fcc4"
+  ],
+  "star_16": [
+    "snakemake/rna-seq-star-deseq2/rna-seq-star-deseq2_16sample_notrim_nopca_1contrast_additive.json",
+    "2db1eb797030448b8f69e3e5462ab1930984bb856376a011d6f41ef5be14d451"
+  ],
+  "varlo_2": [
+    "snakemake/varlociraptor/varlociraptor_disco_1pct_2scatter.json",
+    "1b1c17b562661905fdfbdb1a12524d3020a2f3d8e5c531d60ded10beb8b8aa98"
+  ],
+  "varlo_4": [
+    "snakemake/varlociraptor/varlociraptor_disco_1pct_4scatter.json",
+    "3452863f9b1b137db132ee3a38d61977b97149f2b869b5fa4e6d899afb06ab5f"
+  ],
+  "varlo_8": [
+    "snakemake/varlociraptor/varlociraptor_disco_1pct_8scatter.json",
+    "5fb45de0021c25185eb549836ddb573e075bc2dc4ce95fd8d024a1f53d05f529"
+  ],
+  "varlo_12": [
+    "snakemake/varlociraptor/varlociraptor_disco_1pct_12scatter.json",
+    "94fba85e1548218b0485a01144534b0d5236c17da2f245ba4737127a71dba180"
+  ],
+  "blast_small": [
+    "makeflow/blast/blast-chameleon-small-001.json",
+    "e755038055c80bf8a391b3fe82a7b235850640ef52a3727078dde92bf30a06ed"
+  ],
+  "blast_large": [
+    "makeflow/blast/blast-chameleon-large-001.json",
+    "5cf9d17c95ff6b6f8e3bba5d368b9d82d299062eddac13e7a7162527a5caff6c"
+  ],
+  "blast_medium": [
+    "makeflow/blast/blast-chameleon-medium-001.json",
+    "117976f6062004d67e027fdda1ecaebe9857f32eb9ff2cacaeb40660bf3c51e3"
+  ],
+  "bwa_small": [
+    "makeflow/bwa/bwa-chameleon-small-001.json",
+    "4e22b647c99bd7f081004f86b821524d4d26a47c59ee10b4bc6e280ec3d528d4"
+  ]
+}
