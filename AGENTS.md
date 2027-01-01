@@ -385,7 +385,7 @@ ctest --test-dir build -C Release --output-on-failure
 
 ### Step 8 投稿研究约定
 
-按[九阶段验收表](docs/project_plan.md#step-8-投稿研究计划)推进。[Step 8.1 文献对照](docs/step81/README.md)、[Step 8.2 配对计时](docs/step82_results.md)、[Step 8.3 寻路与早停](docs/step83_results.md)、[Step 8.4 多窗验证](docs/step84_results.md)、[Step 8.5 自适应开发验证](docs/step85_results.md)、[Step 8.6 结构与公开工作流](docs/step86_results.md)、[Step 8.7 独立验证](docs/step87_results.md)和 [Step 8.8 投稿审阅稿](docs/step88/README.md)已完成，追加 [Step 8.8a 多窗检查成本与架构扩展](docs/window_results.md)后，**下一步为 Step 8.9 独立放置研究**。保留合并版本 `f66f613` 的算法、反例、原始记录、冻结摘要、论文与答辩材料。Step 8 使用独立版本、协议和输出目录。研究目标见[可证伪假设](docs/research_problem.md#step-8-研究假设)。
+按[九阶段验收表](docs/project_plan.md#step-8-投稿研究计划)推进。[Step 8.1 文献对照](docs/step81/README.md)、[Step 8.2 配对计时](docs/step82_results.md)、[Step 8.3 寻路与早停](docs/step83_results.md)、[Step 8.4 多窗验证](docs/step84_results.md)、[Step 8.5 自适应开发验证](docs/step85_results.md)、[Step 8.6 结构与公开工作流](docs/step86_results.md)、[Step 8.7 独立验证](docs/step87_results.md)和 [Step 8.8 投稿审阅稿](docs/step88/README.md)已完成。另已完成 [Step 8.8a 多窗检查成本与架构扩展](docs/window_results.md)和 [Step 8.9 独立放置研究](docs/step89_results.md)。保留合并版本 `f66f613` 的算法、反例、原始记录、冻结摘要、论文与答辩材料。Step 8 使用独立版本、协议和输出目录。研究目标见[可证伪假设](docs/research_problem.md#step-8-研究假设)。
 
 - **Step 8.1** 保留 28 篇核查范围和版本限制。子集过载、旧占用扣减、预测传播和期望成本均有先例。不得单凭组合或原反例声称首创。
 - **Step 8.2** 按[已验收协议](docs/step82_protocol.md)保持逐位置核验和同口径计时。原 Full 是唯一等价参照。两套构建均以 capacity 为预选强固定对照。保留 ordered、lower、slot、无缓存和同缓存 Full，轻量与明细分开，两个进程分别预热和逐例平衡 AB/BA。维护 `step82_smoke`、模式、审计、配对设计与 Python 测试。[历史归档](examples/step82/)只读，使用 `examples/verify_step82.py` 重建。新变体另建目录，不得刷新历史计时、重新按留出选强或把开发结果报成独立验证。
@@ -396,7 +396,7 @@ ctest --test-dir build -C Release --output-on-failure
 - **Step 8.7** 按[基础 DAG 分组冻结与验证](docs/experiment_plan.md#step-87-冻结与独立留出)。旧 1,285 个输入、Step 8.6 各基础图及同源变体、手算和单测只作回归或开发，另建留出集。报告配对区间、无收益、小图减速、失败及最差例。零差异是硬要求，加速倍数是研究目标。维护 [a4a68a6 冻结协议](docs/step87_protocol.md)、65 个基础组、184 个配置和[双构建归档](examples/step87/)。运行 `step87_smoke`、`step87_replay`、`examples/step87.py verify` 与独立复算，保留最差例和多重比较调整。该批及其来源变体已使用，禁止作为后续修改的独立留出。
 - **Step 8.8** 保留[论文主张与证据](docs/step88/claims.md)和[证明](docs/step88/proof_notes.md)。修改稿件时运行 `python -B examples/paper88_data.py --check` 与 `python -B examples/paper88.py --check`，按说明从独立源码包重编核对页面。严格区分新增判败、主组减速和二级零开启。保留历史漏检更正，逐项核对引用、可复现性、公开版本和署名披露要求，未经用户明确要求不向期刊或会议投稿。
 - **Step 8.8a** 保留冻结提交 `c6a906e`、[协议](docs/window_protocol.md)与[独立构建和复算](examples/extension/README.md)。compact 不得丢失 fast 的任何判败，select 丢失的机会须单报。禁止把 206 个配置或其来源作为新留出，禁止把模拟节点数当作真实机器数。运行扩展 CTest、三个归档的 bench.py verify、compare_ext.py --check 和 report_ext.py --check。重测另建目录。
-- **Step 8.9** 单列未排任务的计算槽风险，分开检验触发覆盖和评分改进，按完整重放工期评价。不得将 EFT 剪枝用于未经证明的联合目标。
+- **Step 8.9** 已按 [f3b4353 冻结协议](docs/step89_protocol.md)完成 [540 个配置的工期实验](docs/step89_results.md)。保留[独立 CMake、归档与复算](examples/placement89/README.md)，运行该目录的 CTest、report89.py --check、chains89.py --check 和 Python 测试。禁止在这些基础组、公开来源及派生配置上调参后再称为新留出。触发覆盖、同前缀干预、联合值、风险项、完整重放工期 M 与宿主机 T 分开报告。相对 Full 的改善不能证明风险项独立获益。保留 ca_topo、PEFT 适配及反例，不得将 EFT 剪枝用于未经证明的联合目标。
 
 优先保证毕设和复试可解释、408 复习不受影响、模型与实验可信。多作业调度、成组资源分配和多租户公平性留作后续扩展。
 不要以代码量或技术栈数量作为项目质量指标。

@@ -185,3 +185,7 @@
 ## Step 8.8a 跨架构补充实验
 
 [字段和复算入口](../examples/extension/README.md#记录定义)列出原始记录、逐位置标志、打包许可及互斥的机会分类。[统计协议](window_statistics.md)规定主机、配置和基础图层次，时钟为 ns。公开输入的单位、缺失值和来源处理详见[来源说明](window_sources.md)。不改写 Step 8.7 输入或输出。
+
+## Step 8.9 放置与整图工期
+
+[Step 8.9 数据字典](../examples/placement89/README.md#数据字典)区分冻结输入、前缀比较、完整调度、时间线、配对时钟和关键链。主目标 M 的单位为模拟秒，T 的原始单位为宿主机纳秒。

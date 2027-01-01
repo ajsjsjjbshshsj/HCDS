@@ -1,0 +1,15 @@
+1000genome_1
+1000genome_2
+1000genome_3
+epigenomics_1
+epigenomics_2
+epigenomics_3
+soykb_1
+soykb_2
+soykb_3
+srasearch_1
+srasearch_2
+srasearch_3
+rasflow_1
+rasflow_2
+rasflow_3

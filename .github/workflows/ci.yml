@@ -77,3 +77,13 @@ jobs:
           python -B examples/extension/bench.py verify examples/extension/results/gcc
           python -B examples/extension/compare_ext.py --check
           python -B examples/extension/report_ext.py --check
+      - name: Build and test the isolated Step 8.9 placement study
+        run: |
+          cmake -S examples/placement89 -B build-placement ${{ matrix.options }}
+          cmake --build build-placement --config Release --parallel
+          ctest --test-dir build-placement -C Release --output-on-failure --no-tests=error
+      - name: Reconstruct Step 8.9 decisions, paired effects and critical chains
+        if: runner.os == 'Linux'
+        run: |
+          python -B examples/placement89/report89.py --check
+          python -B examples/placement89/chains89.py --check

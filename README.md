@@ -32,7 +32,9 @@ Step 6 已完成[正式配对与独立留出验证](docs/step6_results.md)。800
 
 **[Step 8.8 · 英文投稿工作稿](docs/step88/paper.pdf)**　[图表与复现](docs/step88/README.md) · [等价性证明](docs/step88/proof_notes.md) · [证据索引](docs/step88/claims.md) · [投稿核对单](docs/step88/submission.md)。已完成审阅稿，未投稿。严格过载支持多窗额外判败。留出主组上，固定多窗慢于匹配单窗，自适应二级未启用。
 
-**[Step 8.8a · 多窗检查成本与跨架构验证](docs/window_results.md)**　[英文补充稿](docs/window_addendum.pdf) · [分层结果](docs/window_tables.md) · [原始记录复算](examples/extension/README.md)。新增 74 个基础组、206 个配置。在高汇合主组，精简扫描相对原多窗的规划耗时在 Windows x86-64 和 Linux Arm64 分别降低约 5.28% 和 5.33%。两种扫描保留相同判败，尚无稳定超过紧单窗的证据。下一阶段 Step 8.9 另行检验放置和整图工期。
+**[Step 8.8a · 多窗检查成本与跨架构验证](docs/window_results.md)**　[英文补充稿](docs/window_addendum.pdf) · [分层结果](docs/window_tables.md) · [原始记录复算](examples/extension/README.md)。新增 74 个基础组、206 个配置。在高汇合主组，精简扫描相对原多窗的规划耗时在 Windows x86-64 和 Linux Arm64 分别降低约 5.28% 和 5.33%。两种扫描保留相同判败，尚无稳定超过紧单窗的证据。
+
+**[Step 8.9 · 放置与整图模拟工期](docs/step89_results.md)**　[算法](docs/step89_algorithm.md) · [新留出协议](docs/step89_protocol.md) · [复算](examples/placement89/README.md)。组合策略相对原 Full 在通用图和同步图的工期分别缩短 3.50% 和 1.15%。风险项未证明有独立收益。公开工作流原带宽组接近持平，通用图规划耗时约为 Full 的 2.54 倍。旧剪枝与放置策略分别验证，原 Full 仍为参照。
 
 **[Step 8.7 · 分组独立留出](docs/step87_results.md)**　先冻结再评测。65 个基础组、184 个配置、13 种方法，两套构建与原 Full 逐步等价。多窗比紧窗多排除 688 个候选，主组耗时更高。自适应相对仅下界只在 MSVC 高入度共享组通过预设标准，未胜过 capacity。[置信区间图](docs/step87_intervals.png) · [分层退化表](docs/step87_tables.md) · [归档与勘误](examples/step87/README.md) · [复算入口](examples/README.md#step-87-分组留出与区间复算)
 

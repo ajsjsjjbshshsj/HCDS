@@ -307,3 +307,7 @@ python -B examples/paper88.py --package build-step88/review
 ## Step 8.8a 多时间窗扫描和选择性准备
 
 [复现说明](extension/README.md)给出独立 CMake 构建、离线工作流校验、两套正式环境及一个同机副本的原始记录复算。[研究结果](../docs/window_results.md)说明同一判败集合下的耗时收益与单窗对照的差别。保留 Step 8.7 与 8.8 的原始证据，另行统计扩展样本。
+
+## Step 8.9 放置与整图工期
+
+[Step 8.9 构建和复算](placement89/README.md)提供 suffix 示例、历史回归、独立清单、16 种策略及 [工期和额外调度成本](../docs/step89_results.md)。请将复测写入新的构建目录。
