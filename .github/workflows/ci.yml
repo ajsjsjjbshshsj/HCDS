@@ -97,3 +97,14 @@ jobs:
         run: |
           python -B examples/order810/report810.py --check
           python -B examples/order810/chains810.py --check
+      - name: Test the adaptive six-plan scheduler and safe cutoffs
+        run: |
+          cmake -S examples/adaptive811 -B build-adaptive ${{ matrix.options }}
+          cmake --build build-adaptive --config Release --parallel
+          ctest --test-dir build-adaptive -C Release --output-on-failure --no-tests=error
+      - name: Verify Step 8.11 plans, replays, grouped estimates and timing blocks
+        if: runner.os == 'Linux'
+        run: |
+          python -B examples/adaptive811/report811.py --check
+          python -B examples/adaptive811/chains811.py --check
+          python -B examples/adaptive811/summary811.py --check

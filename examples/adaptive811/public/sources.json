@@ -1,0 +1,62 @@
+{
+  "airrflow": [
+    "nextflow/legacy/airrflow-dirt02-001.json",
+    "24681aba76d3eb37ed69de7d66d066ff11c24ac30c6c626c3b9dc052ac53e940"
+  ],
+  "atacseq": [
+    "nextflow/legacy/atacseq-dirt02-001.json",
+    "856116cd4055f1a719f3f516f816de17e91cce9fd864c9147efc75f0a6c3d3c9"
+  ],
+  "bacass": [
+    "nextflow/legacy/bacass-dirt02-001.json",
+    "49061ef8720720fae93a09d23d5117345c77f338c99d1fe848e7a42475b5a718"
+  ],
+  "chipseq": [
+    "nextflow/legacy/chipseq-dirt02-001.json",
+    "95a4ab6986dcdb4bbc511c4c3b800a9af0ef48cbb04c827f41953c3b54db483c"
+  ],
+  "cutandrun": [
+    "nextflow/legacy/cutandrun-dirt02-001.json",
+    "2728f53b98a39e9bb8b2bdfad7eb2a8bf25af1c3fa02e7d5a0e3a447c65f7f50"
+  ],
+  "fetchngs": [
+    "nextflow/legacy/fetchngs-dirt02-001.json",
+    "a0d7c814620093b4ca54750820a26a3ced23181be0072af3c06f40291724e928"
+  ],
+  "hic": [
+    "nextflow/legacy/hic-dirt02-001.json",
+    "4480b6234863aff2bc3f1fb42a2ff8fd37c57d192458913cf52745abf5f1dafa"
+  ],
+  "mag": [
+    "nextflow/legacy/mag-dirt02-001.json",
+    "29402b6f5dd63ac0961c4a10904a066fa300bc5e593cb7cde65603abbc3d62c8"
+  ],
+  "methylseq": [
+    "nextflow/legacy/methylseq-dirt02-001.json",
+    "33d248c00692c8976daf872499c847fd09f670854525df484fcf81c7f0836057"
+  ],
+  "rnaseq": [
+    "nextflow/legacy/rnaseq-dirt02-001.json",
+    "9c2693dbd3142d39b2387e1de8a2a22fb379b18cf64278c3d6d9c0c13f303f2f"
+  ],
+  "sarek": [
+    "nextflow/legacy/sarek-dirt02-001.json",
+    "41876ee0c232d1a704d6efa1bdfe6f6fe36fbee0413bbd8410235bb1cc9f10ed"
+  ],
+  "scrnaseq": [
+    "nextflow/legacy/scrnaseq-dirt02-001.json",
+    "239ebbbe2bac33014d669e9cddfacc68580121c642f1ea4c67407561bf8cb1f4"
+  ],
+  "smrnaseq": [
+    "nextflow/legacy/smrnaseq-dirt02-001.json",
+    "213199d697872af0715fbe53d37191d80b4383a31e5c2d4dfaa519d001eba2e1"
+  ],
+  "taxprofiler": [
+    "nextflow/legacy/taxprofiler-dirt02-001.json",
+    "193f99d615c7777ae7f1e5b6f8e5091dcaeb4faf6f91ba2c852b1f633d8b0daf"
+  ],
+  "viralrecon": [
+    "nextflow/legacy/viralrecon-dirt02-001.json",
+    "e73cd2795bcb7974f4d4cec6cad8f0987e1ea249f7420840b3f50628892d4ccb"
+  ]
+}

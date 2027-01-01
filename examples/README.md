@@ -315,3 +315,7 @@ python -B examples/paper88.py --package build-step88/review
 ## Step 8.10 顺序与未来通信
 
 [独立构建和归档](order810/README.md)包含 20 种方案、全量重放核对、配对统计和[退化关键链](../docs/step810_results.md)。本轮 100 个基础组已经用于验证。
+
+## Step 8.11 单机与动态回退
+
+[独立构建和复算](adaptive811/README.md)包含 27 种方案、逐轮审计和分组区间。[实验结果](../docs/step811_results.md)分别报告工期、最差退化、公开输入插补和六轮实现成本。
