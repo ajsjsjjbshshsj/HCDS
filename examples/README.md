@@ -319,3 +319,7 @@ python -B examples/paper88.py --package build-step88/review
 ## Step 8.11 单机与动态回退
 
 [独立构建和复算](adaptive811/README.md)包含 27 种方案、逐轮审计和分组区间。[实验结果](../docs/step811_results.md)分别报告工期、最差退化、公开输入插补和六轮实现成本。
+
+## Step 8.12 七候选与安全早停
+
+[独立构建、旧三例与复算](diverse812/README.md)包含 29 种方法、七个引擎的逐轮截止核验与两种评分的等价性检查。[配对结果](../docs/step812_results.md)区分纯 wave、单机、错序惩罚和后继截止的贡献。
