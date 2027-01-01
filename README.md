@@ -38,6 +38,8 @@ Step 6 已完成[正式配对与独立留出验证](docs/step6_results.md)。800
 
 **[Step 8.10 · 调度顺序与未来通信](docs/step810_results.md)**　[算法](docs/step810_algorithm.md) · [冻结协议](docs/step810_protocol.md) · [复算](examples/order810/README.md)。400 个独立留出配置中，六轮方案相对 Full 在通用图和同步图分别缩短 45.62%、53.64% 的模拟工期，规划耗时分别为 8.21、7.82 倍。原带宽公开组全部持平，同步组平均慢于最快可行单机。
 
+**[Step 8.11 · 单机与动态回退](docs/step811_results.md)**　[协议](docs/step811_protocol.md) · [区间和最差案例](docs/step811_tables.md) · [复算](examples/adaptive811/README.md)。404 个新配置中，通用和同步两层相对 8.10 guard6 的模拟工期分别缩短 4.02%、11.00%。同决策下缓存与剪枝将宿主机调度耗时降低 39.03%、53.80%。移除纯 wave 导致通用单例最多退化 88.38%，未达到尾部控制目标。
+
 **[Step 8.7 · 分组独立留出](docs/step87_results.md)**　先冻结再评测。65 个基础组、184 个配置、13 种方法，两套构建与原 Full 逐步等价。多窗比紧窗多排除 688 个候选，主组耗时更高。自适应相对仅下界只在 MSVC 高入度共享组通过预设标准，未胜过 capacity。[置信区间图](docs/step87_intervals.png) · [分层退化表](docs/step87_tables.md) · [归档与勘误](examples/step87/README.md) · [复算入口](examples/README.md#step-87-分组留出与区间复算)
 
 **如何读结果**　HEFT 和 CPOP 用调用方提供的[有向带宽矩阵和发送端启动时间](docs/system_model.md#规划阶段的平均通信成本)做预测。评价以模拟器重放的 makespan 为准，宿主机调度耗时另计。[已有小图](docs/experiment_plan.md#预研与正式实验的边界)只用于验证思路。[冻结版本和输入](docs/step6_protocol.md)与[复现命令](examples/README.md#step-6-留出实验)可独立核查。模拟时间不代表真实集群实测。
