@@ -1,0 +1,62 @@
+{
+  "1000genome_1": [
+    "pegasus/1000genome/1000genome-chameleon-2ch-100k-001.json",
+    "ba7589ae5516e7abd8eeb3f3eae4bffd00cc177515de35c91d6d72e596f92cb4"
+  ],
+  "1000genome_2": [
+    "pegasus/1000genome/1000genome-chameleon-4ch-100k-001.json",
+    "282728a466f3d91582a7923002d322b7b8a50555c698f6004ba75b2e9c494254"
+  ],
+  "1000genome_3": [
+    "pegasus/1000genome/1000genome-chameleon-6ch-100k-001.json",
+    "8d18873c74fa5edd5658c8b266ef7a83f5018613458ba5167452b083218f3f05"
+  ],
+  "epigenomics_1": [
+    "pegasus/epigenomics/epigenomics-chameleon-hep-1seq-100k-001.json",
+    "506a80e2adc5f9d813af0ec133393b85d908a4ca1bd27b193c268ad4219747c8"
+  ],
+  "epigenomics_2": [
+    "pegasus/epigenomics/epigenomics-chameleon-hep-2seq-100k-001.json",
+    "99a55694a5f0a1be6bede1bd2f8b18a9ca8aed0c5e5b142d1abe72a569105048"
+  ],
+  "epigenomics_3": [
+    "pegasus/epigenomics/epigenomics-chameleon-hep-3seq-100k-001.json",
+    "b445a62b2f6de8298c3b20cea105430111a6db0aa254b1e9568d707c4e422108"
+  ],
+  "soykb_1": [
+    "pegasus/soykb/soykb-chameleon-10fastq-10ch-001.json",
+    "158cd51e84d019297e4678c69c22edca3a9a2203d97d81f565f8b167da650500"
+  ],
+  "soykb_2": [
+    "pegasus/soykb/soykb-chameleon-20fastq-10ch-001.json",
+    "0f60807af0a8ddb89821ed623fd5f01e3986db06da78bec07821177612f8b172"
+  ],
+  "soykb_3": [
+    "pegasus/soykb/soykb-chameleon-30fastq-10ch-001.json",
+    "648b799a330d67eef512387b6b3508726ae6d49d9c79e936679e4be41b891de5"
+  ],
+  "srasearch_1": [
+    "pegasus/srasearch/srasearch-chameleon-10a-001.json",
+    "3c6b71c7ffb24ed4a49f33387b115232a674790722e54ef64f154b452643e65e"
+  ],
+  "srasearch_2": [
+    "pegasus/srasearch/srasearch-chameleon-20a-001.json",
+    "b67c727e126fa9b5744b7cc6cba4322bd73c225f1e7758f20a171dff14c3d46c"
+  ],
+  "srasearch_3": [
+    "pegasus/srasearch/srasearch-chameleon-30a-001.json",
+    "cc4d9d556efabf87172435bba7d8cf9466fa1f3ab68daa59db9f82e0e65e69fe"
+  ],
+  "rasflow_1": [
+    "snakemake/RASflow/RASflow-snakemake-n011.json",
+    "2ac449a6ba3501bfbd2d58494cf83d6d357d63bfdf3ddbb01c56e3255a05345b"
+  ],
+  "rasflow_2": [
+    "snakemake/RASflow/RASflow-snakemake-n019.json",
+    "b4fe4762c1556bbe949fd02820264b146b6e1d6d4ad3eb95aa9df651efd79667"
+  ],
+  "rasflow_3": [
+    "snakemake/RASflow/RASflow-snakemake-n031.json",
+    "0200bf52229c0b7aa2e7de7a730d873ece5a7b52d099f5f952daf51499115ad0"
+  ]
+}
