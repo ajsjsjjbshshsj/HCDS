@@ -331,3 +331,7 @@ python -B examples/paper88.py --package build-step88/review
 ## Step 8.14 多跳通信次序修正
 
 [独立构建、反例与复算](repair814/README.md)包含 49 法，核对传播、容量与路径证据、独立重放和实际规划耗时。[结果](../docs/step814_results.md)按拓扑分层，[附表](../docs/step814_tables.md)保留配对区间与退化。
+
+## Step 8.15 低开销精确调度
+
+按 [bounds815](bounds815/README.md) 独立构建。运行 test815 seal 复核 11 → 9 秒例，report815.py --check 从逐轮记录独立复算每项停止和 24 个正式对比，chains815.py --check 和 summary815.py --check 核对关键链及表格。保留 [8.14](repair814/README.md) 原入口，复测写新目录。

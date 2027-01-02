@@ -209,3 +209,7 @@
 ## Step 8.14 多跳次序修正与新的停止证据
 
 [字段说明](../examples/repair814/README.md#字段字典)沿用固定计划和重放格式。passes.csv.gz 用 case、round、pass 定位完整库每次传播，end 是模拟秒，drops、dirty 是申请键相邻下降数、发生下降的链路数。bounds.csv.gz 按 case、engine、round 记录无等待路径、保守占用和传播轮数。新引擎 risk 可为负，stop 3 表示资源总量过大，4 表示无等待完成超过后继截止。原 8.13 字段含义不变。
+
+## Step 8.15 精确选择、停止证据与配对计时
+
+[字段字典](../examples/bounds815/README.md#字段字典)沿用 8.14 六轮计划和单机。新 certificates 以配置、实现、轮名和 rounds 联结。stop=5 只在修正中获证后使用。记录同槽与末跳界、最近一次检查分界和下界、实际扫描、探测触发和检查次数。timing 分进程并保留合并结果，all 为两网合计，不能与 rack 或 direct 再累加。decisions 单列原始预测、单次评估与重放的区别，原始规划值查 runs.predicted。
