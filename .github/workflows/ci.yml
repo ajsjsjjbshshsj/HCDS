@@ -131,3 +131,15 @@ jobs:
           python -B examples/critical813/report813.py --check
           python -B examples/critical813/chains813.py --check
           python -B examples/critical813/summary813.py --check
+      - name: Test multi-hop order correction and capacity bounds
+        run: |
+          cmake -S examples/repair814 -B build-repair ${{ matrix.options }}
+          cmake --build build-repair --config Release --parallel
+          ctest --test-dir build-repair -C Release --output-on-failure --no-tests=error
+      - name: Rebuild Step 8.14 request orders, safe bounds and paired rack comparisons
+        if: runner.os == 'Linux'
+        run: |
+          python -B examples/repair814/dev814.py
+          python -B examples/repair814/report814.py --check
+          python -B examples/repair814/chains814.py --check
+          python -B examples/repair814/summary814.py --check

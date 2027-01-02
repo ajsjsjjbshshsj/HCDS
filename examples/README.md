@@ -327,3 +327,7 @@ python -B examples/paper88.py --package build-step88/review
 ## Step 8.13 关键链风险与单机保护
 
 [构建、手算图和独立复算](critical813/README.md)包含 40 种方案、四种传播视图和两进程计时。[实验结果](../docs/step813_results.md)区分预测自洽、选择损失、保护贡献及早停开销。
+
+## Step 8.14 多跳通信次序修正
+
+[独立构建、反例与复算](repair814/README.md)包含 49 法，核对传播、容量与路径证据、独立重放和实际规划耗时。[结果](../docs/step814_results.md)按拓扑分层，[附表](../docs/step814_tables.md)保留配对区间与退化。

@@ -19,7 +19,7 @@ for Heterogeneous Clusters\
 在异构计算节点、异构网络链路和 DAG
 任务依赖共同约束下，如何进行计算任务放置与通信资源调度，以降低工作流的整体完成时间（makespan），尤其改善通信密集型工作负载的执行表现？
 
-Step 1～7 研究共享链路预约与重放顺序的偏差、改放竞争任务对整图模拟工期 M 的影响，以及保持原全量试排决策时能否减少宿主机调度耗时 T。原放置研究保留为质量对照。Step 8 的投稿主线是多时间窗容量剪枝与自适应安全剪枝，要求与原 Full 逐步等价，以 T 评价开销。Step 8.9～8.13 另行研究 M，两项假设、对照和结论分开。
+Step 1～7 研究共享链路预约与重放顺序的偏差、改放竞争任务对整图模拟工期 M 的影响，以及保持原全量试排决策时能否减少宿主机调度耗时 T。原放置研究保留为质量对照。Step 8 的投稿主线是多时间窗容量剪枝与自适应安全剪枝，要求与原 Full 逐步等价，以 T 评价开销。Step 8.9～8.14 另行研究 M，两项假设、对照和结论分开。
 
 比赛经验用于提出假设和设计对照。保留稀缺资源保护、条件试排、候选隔离和独立重放的思路。毕设仍以单个 DAG 为对象，不引入比赛的多请求评分、动态显存、交互协议或 CPU 截止时间。局部 EFT、排队时间和比赛分数均不能替代整图模拟工期。
 
@@ -385,7 +385,7 @@ ctest --test-dir build -C Release --output-on-failure
 
 ### Step 8 投稿研究约定
 
-按[分阶段验收表](docs/project_plan.md#step-8-投稿研究计划)推进。[Step 8.1 文献对照](docs/step81/README.md)、[Step 8.2 配对计时](docs/step82_results.md)、[Step 8.3 寻路与早停](docs/step83_results.md)、[Step 8.4 多窗验证](docs/step84_results.md)、[Step 8.5 自适应开发验证](docs/step85_results.md)、[Step 8.6 结构与公开工作流](docs/step86_results.md)、[Step 8.7 独立验证](docs/step87_results.md)和 [Step 8.8 投稿审阅稿](docs/step88/README.md)已完成。另已完成 [Step 8.8a 多窗检查成本与架构扩展](docs/window_results.md)、[Step 8.9 独立放置研究](docs/step89_results.md)、[Step 8.10 顺序与未来通信](docs/step810_results.md)、[Step 8.11 单机与动态回退](docs/step811_results.md)、[Step 8.12 七候选验证](docs/step812_results.md)和 [Step 8.13 关键链验证](docs/step813_results.md)。保留合并版本 `f66f613` 的算法、反例、原始记录、冻结摘要、论文与答辩材料。Step 8 使用独立版本、协议和输出目录。研究目标见[可证伪假设](docs/research_problem.md#step-8-研究假设)。
+按[分阶段验收表](docs/project_plan.md#step-8-投稿研究计划)推进。[Step 8.1 文献对照](docs/step81/README.md)、[Step 8.2 配对计时](docs/step82_results.md)、[Step 8.3 寻路与早停](docs/step83_results.md)、[Step 8.4 多窗验证](docs/step84_results.md)、[Step 8.5 自适应开发验证](docs/step85_results.md)、[Step 8.6 结构与公开工作流](docs/step86_results.md)、[Step 8.7 独立验证](docs/step87_results.md)和 [Step 8.8 投稿审阅稿](docs/step88/README.md)已完成。另已完成 [Step 8.8a 多窗检查成本与架构扩展](docs/window_results.md)、[Step 8.9 独立放置研究](docs/step89_results.md)、[Step 8.10 顺序与未来通信](docs/step810_results.md)、[Step 8.11 单机与动态回退](docs/step811_results.md)、[Step 8.12 七候选验证](docs/step812_results.md)、[Step 8.13 关键链验证](docs/step813_results.md)和 [Step 8.14 多跳次序修正](docs/step814_results.md)。保留合并版本 `f66f613` 的算法、反例、原始记录、冻结摘要、论文与答辩材料。Step 8 使用独立版本、协议和输出目录。研究目标见[可证伪假设](docs/research_problem.md#step-8-研究假设)。
 
 - **Step 8.1** 保留 28 篇核查范围和版本限制。子集过载、旧占用扣减、预测传播和期望成本均有先例。不得单凭组合或原反例声称首创。
 - **Step 8.2** 按[已验收协议](docs/step82_protocol.md)保持逐位置核验和同口径计时。原 Full 是唯一等价参照。两套构建均以 capacity 为预选强固定对照。保留 ordered、lower、slot、无缓存和同缓存 Full，轻量与明细分开，两个进程分别预热和逐例平衡 AB/BA。维护 `step82_smoke`、模式、审计、配对设计与 Python 测试。[历史归档](examples/step82/)只读，使用 `examples/verify_step82.py` 重建。新变体另建目录，不得刷新历史计时、重新按留出选强或把开发结果报成独立验证。
@@ -401,6 +401,7 @@ ctest --test-dir build -C Release --output-on-failure
 - **Step 8.11** 保留 [c3c7b8c 冻结协议](docs/step811_protocol.md)、[独立构建和原始记录](examples/adaptive811/README.md)。运行该目录 CTest、development.py、report811.py --check、chains811.py --check 和 pytest。核对完整六候选、缓存、剪枝及组合的等价性，保留去掉 wave 后的最差反例。不得用模拟重放工期选轮。公开严格转换与两种插补分别汇报，仅作探索。87 个基础组及其来源变体均已使用。
 - **Step 8.12** 保留 [0d26981 冻结协议](docs/step812_protocol.md)、[独立目标及复算](examples/diverse812/README.md)。运行本目录 CTest、development.py、report812.py --check、chains812.py --check、summary812.py --check 和 pytest。七轮不得按旧胜率先删整轮。错序量只参与评分，剪枝必须与相同评分的完整七轮等价。分开核对后继截止提前与新增停止、两进程计时、零门槛强对照及相对 fast 的尾部退化。保留纯 wave 三例与错序误选反例。本批 96 个基础图及变体不再作为新留出。
 - **Step 8.13** 保留 [6214e54 冻结协议](docs/step813_protocol.md)与[独立构建和复算](examples/critical813/README.md)。运行该目录 CTest、calibrate813.py、report813.py --check、chains813.py --check、summary813.py --check 和 pytest。只传播一次固定的规划申请顺序，禁止用独立重放选轮。保护只在初选后应用。检查全链路顺序自洽时预测精确，关键链未见下降仍可能预测错误。保留两张旧失败图和新留出退化，同评分剪枝须零差异。96 张新图及变体不再作留出。
+- **Step 8.14** 保留 [ec3e4f1 冻结协议](docs/step814_protocol.md)、[证明](docs/step814_algorithm.md)与[独立构建及复算](examples/repair814/README.md)。运行该目录 CTest、dev814.py、report814.py --check、chains814.py --check、summary814.py --check 和 pytest。修正只依赖规划图，逐次使用同批键，按全链路无下降终止。核对无环、同刻并列、轮数上界和独立重放。去掉 P 下限不能再凭规划前缀截断。保留资源与路径证据、机架和直连分层及耗时退化，精确限于模型条件和固定候选库。96 张新图及其变体不再作留出。
 
 优先保证毕设和复试可解释、408 复习不受影响、模型与实验可信。多作业调度、成组资源分配和多租户公平性留作后续扩展。
 不要以代码量或技术栈数量作为项目质量指标。

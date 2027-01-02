@@ -1,0 +1,27 @@
+{
+  "binary": "671c1b45757677190b6dc039d6e5d385038e8d9f2ea54b352a0c0a3550c75362",
+  "commit": "ec3e4f19b66d8179920fe73ee61e083b6a6b52c2",
+  "compiler": {
+    "CMAKE_CXX_COMPILER_ID": "MSVC",
+    "CMAKE_CXX_COMPILER_VERSION": "19.44.35109.1"
+  },
+  "cpu": "Intel(R) Core(TM) i9-14900HX",
+  "files": {
+    "bounds.csv.gz": "c86e96a2ad26b5fe21fdd905e6772d8a315f319e37b38969e4977edd0b9b81fe",
+    "dag.txt.gz": "38c39ae14cc4d4bb3287f820eb3f1a824bcd61bc31cb841796a10fa4810754b8",
+    "design.csv": "c1aecdcb43966dc8833ee5209bbd455f7239d1752ddd1e018cf4ee57a6a46f42",
+    "features.csv.gz": "9d7b51b71bc7ba670d13a677d59e3f9dfce392f44a078176f854c36207b5501a",
+    "passes.csv.gz": "a8eae20bbce8fca8ee798aa65d21b1241087dde1d3752b2d8785ab75200840ae",
+    "plans.txt.gz": "d9111875a79d7ae9f1a26f053974d21bc2b93953bd1bda8ee77ebaaefcba1600",
+    "rounds.csv.gz": "f5cf22897bc77281598678638d2b71e89b9b48b96b6752c8cefebdeeef23e1a8",
+    "runs.csv.gz": "76963a3ac7077032c5f84be9b939383fd8000bee4b1c7764ef8453cae3356fdc",
+    "time1.csv.gz": "663cb7f8f696dd88fcbf6a83b448b64ceff0c46ad1cc1ecd4021b6f1c01de3da",
+    "time2.csv.gz": "662e7c1bacc4277c638b4a6d0aec4ea9129c568b884dd868c773ce2093a2ede3",
+    "trace.txt.gz": "f169334850662ca009adca1c987c997acd44c36c2c4be2fec0c47088f0643cd8"
+  },
+  "lock": "c6b5a16d34dfaa2109c030f49d9e6c59095af0b71cdc21e51a7660cd07c73059",
+  "manifest": "5a6b8cc9ecaff71b37cabfaf5bcd50ace7ff6c333a40948d311e1a376fc5a3bd",
+  "python": "3.12.4",
+  "release": "11",
+  "system": "Windows"
+}
