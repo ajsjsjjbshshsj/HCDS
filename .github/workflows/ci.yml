@@ -119,3 +119,15 @@ jobs:
           python -B examples/diverse812/report812.py --check
           python -B examples/diverse812/chains812.py --check
           python -B examples/diverse812/summary812.py --check
+      - name: Test critical chains and the serial guard
+        run: |
+          cmake -S examples/critical813 -B build-critical ${{ matrix.options }}
+          cmake --build build-critical --config Release --parallel
+          ctest --test-dir build-critical -C Release --output-on-failure --no-tests=error
+      - name: Rebuild Step 8.13 projections, proofs and paired estimates
+        if: runner.os == 'Linux'
+        run: |
+          python -B examples/critical813/calibrate813.py
+          python -B examples/critical813/report813.py --check
+          python -B examples/critical813/chains813.py --check
+          python -B examples/critical813/summary813.py --check
