@@ -155,3 +155,15 @@ jobs:
           python -B examples/bounds815/report815.py --check
           python -B examples/bounds815/chains815.py --check
           python -B examples/bounds815/summary815.py --check
+      - name: Test adaptive checking and fixed controls
+        run: |
+          cmake -S examples/gates816 -B build-gates ${{ matrix.options }}
+          cmake --build build-gates --config Release --parallel
+          ctest --test-dir build-gates -C Release --output-on-failure --no-tests=error
+      - name: Rebuild Step 8.16 gating decisions and matched timing blocks
+        if: runner.os == 'Linux'
+        run: |
+          python -B examples/gates816/dev816.py
+          python -B examples/gates816/report816.py --check
+          python -B examples/gates816/chains816.py --check
+          python -B examples/gates816/summary816.py --check

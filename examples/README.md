@@ -335,3 +335,7 @@ python -B examples/paper88.py --package build-step88/review
 ## Step 8.15 低开销精确调度
 
 按 [bounds815](bounds815/README.md) 独立构建。运行 test815 seal 复核 11 → 9 秒例，report815.py --check 从逐轮记录独立复算每项停止和 24 个正式对比，chains815.py --check 和 summary815.py --check 核对关键链及表格。保留 [8.14](repair814/README.md) 原入口，复测写新目录。
+
+## Step 8.16 自适应检查
+
+按 [gates816](gates816/README.md) 独立构建，执行 test816 threshold、test816 multihop 核对边界。用 dev816.py 复算旧图机会，report816.py --check、chains816.py --check、summary816.py --check 核对新图开关、证据、区组及结果表。正式归档只读。

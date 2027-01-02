@@ -44,6 +44,8 @@ Step 6 已完成[正式配对与独立留出验证](docs/step6_results.md)。800
 
 **[Step 8.13 · 关键链传播与单机保护](docs/step813_results.md)**　[算法](docs/step813_algorithm.md) · [冻结协议](docs/step813_protocol.md) · [区间与尾部](docs/step813_tables.md) · [独立复算](examples/critical813/README.md)。在新 384 例中，通用层相对七轮零门槛缩短模拟工期 2.24%，相对 8.12 缩短 1.30%，同步层对两者均未通过校正。关键链评分的完整与剪枝版同选，通用与同步层规划耗时分别降低 22.07%、38.13%。
 
+**[Step 8.16 · 自适应 J 与 S](docs/step816_results.md)**　[规则](docs/step816_algorithm.md) · [协议](docs/step816_protocol.md) · [尾部风险](docs/step816_tails.png) · [复算](examples/gates816/README.md)。416 例保持 8.14、8.15 的决策。相对 8.14 的同批尾部改善。直接对 8.15 仅通用机架确认加速 0.80%，混合压力例最差慢 42.84%。
+
 **[Step 8.15 · 低开销精确调度](docs/step815_results.md)**　[证明](docs/step815_algorithm.md) · [协议](docs/step815_protocol.md) · [配对区间](docs/step815_effects.png) · [复算](examples/bounds815/README.md)。384 例与 8.14 同选，通用、同步组宿主调度耗时缩短 9.69%、19.16%。保留 44 个减速配置。相对一次修正避免 12 次误选，未确认更快。
 
 **[Step 8.14 · 多跳通信次序修正](docs/step814_results.md)**　[算法与安全条件](docs/step814_algorithm.md) · [协议](docs/step814_protocol.md) · [结果附表](docs/step814_tables.md) · [复算](examples/repair814/README.md)。在 384 个新合成配置中，机架 1,152 个多机计划的工期预测错误从 891 个降至 0。通用机架相对 8.13 和七轮零门槛缩短 0.359%、2.154%，同步机架未确认工期收益。相比 8.13 实际规划耗时分别增加 5.91%、31.38%。
