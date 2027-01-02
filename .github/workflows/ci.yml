@@ -143,3 +143,15 @@ jobs:
           python -B examples/repair814/report814.py --check
           python -B examples/repair814/chains814.py --check
           python -B examples/repair814/summary814.py --check
+      - name: Test exact scheduling and sealed prefixes
+        run: |
+          cmake -S examples/bounds815 -B build-bounds ${{ matrix.options }}
+          cmake --build build-bounds --config Release --parallel
+          ctest --test-dir build-bounds -C Release --output-on-failure --no-tests=error
+      - name: Rebuild Step 8.15 cutoff certificates and paired host times
+        if: runner.os == 'Linux'
+        run: |
+          python -B examples/bounds815/dev815.py
+          python -B examples/bounds815/report815.py --check
+          python -B examples/bounds815/chains815.py --check
+          python -B examples/bounds815/summary815.py --check
