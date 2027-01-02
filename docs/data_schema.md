@@ -205,3 +205,7 @@
 ## Step 8.13 关键链预测与单机保护
 
 [字段字典](../examples/critical813/README.md#数据字典)沿用 8.12 的计划与独立重放。新增 features.csv.gz 以 case、round、view 唯一标识六个多机轮的四种视图。projected 为模拟秒，inversions、critical、slot_edges 为计数。chain_all 和 chain_stop 的 risk 表示相对规划的非负增量，score 为保护前比较值。最终 pick 可因保护选择 serial。截断记录的 score 与 risk 均填 0，不进入完整轮误差分母。
+
+## Step 8.14 多跳次序修正与新的停止证据
+
+[字段说明](../examples/repair814/README.md#字段字典)沿用固定计划和重放格式。passes.csv.gz 用 case、round、pass 定位完整库每次传播，end 是模拟秒，drops、dirty 是申请键相邻下降数、发生下降的链路数。bounds.csv.gz 按 case、engine、round 记录无等待路径、保守占用和传播轮数。新引擎 risk 可为负，stop 3 表示资源总量过大，4 表示无等待完成超过后继截止。原 8.13 字段含义不变。
