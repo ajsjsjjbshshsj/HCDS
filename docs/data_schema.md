@@ -213,3 +213,7 @@
 ## Step 8.15 精确选择、停止证据与配对计时
 
 [字段字典](../examples/bounds815/README.md#字段字典)沿用 8.14 六轮计划和单机。新 certificates 以配置、实现、轮名和 rounds 联结。stop=5 只在修正中获证后使用。记录同槽与末跳界、最近一次检查分界和下界、实际扫描、探测触发和检查次数。timing 分进程并保留合并结果，all 为两网合计，不能与 rack 或 direct 再累加。decisions 单列原始预测、单次评估与重放的区别，原始规划值查 runs.predicted。
+
+## Step 8.16 按需检查与区组配对
+
+[字段字典](../examples/gates816/README.md#字段字典)沿用 8.15 的计划和证据。gates 按配置、引擎、轮名联结，区分到达、允许和实际下界计算。opportunities 标出命中与漏检的工作量。timing 按同区组先取对数比，phase=pooled 保留旧口径，combined 和 all 分别表示合并负载和两网，避免重复计数。
