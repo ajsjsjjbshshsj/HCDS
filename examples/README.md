@@ -323,3 +323,7 @@ python -B examples/paper88.py --package build-step88/review
 ## Step 8.12 七候选与安全早停
 
 [独立构建、旧三例与复算](diverse812/README.md)包含 29 种方法、七个引擎的逐轮截止核验与两种评分的等价性检查。[配对结果](../docs/step812_results.md)区分纯 wave、单机、错序惩罚和后继截止的贡献。
+
+## Step 8.13 关键链风险与单机保护
+
+[构建、手算图和独立复算](critical813/README.md)包含 40 种方案、四种传播视图和两进程计时。[实验结果](../docs/step813_results.md)区分预测自洽、选择损失、保护贡献及早停开销。

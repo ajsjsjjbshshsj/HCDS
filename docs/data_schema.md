@@ -201,3 +201,7 @@
 ## Step 8.12 七候选与后继截止
 
 [数据字典](../examples/diverse812/README.md#数据字典)区分完整库规划任务与传输、风险、逐轮截止证据、被省略后缀、重放事件和分进程计时。单机无链路预约。错序量、规划结束、真实模拟工期的单位均为模拟秒，调度开销原始值为宿主机纳秒。
+
+## Step 8.13 关键链预测与单机保护
+
+[字段字典](../examples/critical813/README.md#数据字典)沿用 8.12 的计划与独立重放。新增 features.csv.gz 以 case、round、view 唯一标识六个多机轮的四种视图。projected 为模拟秒，inversions、critical、slot_edges 为计数。chain_all 和 chain_stop 的 risk 表示相对规划的非负增量，score 为保护前比较值。最终 pick 可因保护选择 serial。截断记录的 score 与 risk 均填 0，不进入完整轮误差分母。
